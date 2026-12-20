@@ -1,0 +1,74 @@
+"""Reading and saving data in JSON files.
+
+Two classes:
+- JsonStore: reads/writes one JSON file safely.
+- MasterData: the fake sales/purchases export (customers, products, ...).
+"""
+
+import json
+import os
+from pathlib import Path
+from typing import Any, Optional
+
+
+class JsonStore:
+    """One JSON file on disk that holds a list or a dict."""
+
+    def __init__(self, path: Path, default: Any):
+        self.path = path
+        self.default = default
+
+    def load(self) -> Any:
+        if not self.path.exists():
+            return self.default
+        with self.path.open(encoding="utf-8") as f:
+            return json.load(f)
+
+    def save(self, data: Any) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        # Write to a temporary file first, then swap it in.
+        # If the app crashes halfway, the old file is still intact.
+        tmp = self.path.with_suffix(".tmp")
+        with tmp.open("w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False, default=str)
+        os.replace(tmp, self.path)
+
+
+class MasterData:
+    """Customers, products, suppliers, team, sales and purchases (all fake)."""
+
+    def __init__(self, store: JsonStore):
+        data = store.load()
+        self.customers: list[dict] = data.get("customers", [])
+        self.products: list[dict] = data.get("products", [])
+        self.suppliers: list[dict] = data.get("suppliers", [])
+        self.team: list[dict] = data.get("team", [])
+        self.sales: list[dict] = data.get("sales", [])
+        self.purchases: list[dict] = data.get("purchases", [])
+
+    @staticmethod
+    def _find(items: list[dict], key: str, value: str) -> Optional[dict]:
+        return next((i for i in items if i.get(key) == value), None)
+
+    def customer(self, customer_id: str) -> Optional[dict]:
+        return self._find(self.customers, "id", customer_id)
+
+    def product(self, code: str) -> Optional[dict]:
+        return self._find(self.products, "code", code)
+
+    def supplier(self, supplier_id: str) -> Optional[dict]:
+        return self._find(self.suppliers, "id", supplier_id)
+
+    def team_member(self, name: str) -> Optional[dict]:
+        return self._find(self.team, "name", name)
+
+    def team_by_role(self, role: str) -> Optional[dict]:
+        return self._find(self.team, "role", role)
+
+    def supplier_for_batch(self, batch: str) -> Optional[dict]:
+        """A batch number tells us which purchase (and supplier) it came from."""
+        purchase = self._find(self.purchases, "batch_number", batch)
+        return self.supplier(purchase["supplier_id"]) if purchase else None
+
+    def sales_for_customer(self, customer_id: str) -> list[dict]:
+        return [s for s in self.sales if s["customer_id"] == customer_id]

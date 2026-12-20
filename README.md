@@ -37,8 +37,12 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+python -m app.seed
 uvicorn app.main:app --reload
 ```
+
+`python -m app.seed` creates the fake data (customers, products, suppliers, sales, demo complaints).
+Run it again any time to reset the demo data.
 
 Open http://127.0.0.1:8000/docs to see the API.
 
