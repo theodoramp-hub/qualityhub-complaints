@@ -19,7 +19,7 @@ from .lists import CATEGORIES, CAUSES, DEPARTMENTS
 from .storage import MasterData
 MAX_CANDIDATES = 5
 
-SYSTEM_PROMPT = """You read customer complaint emails for a chemical distributor.
+SYSTEM_PROMPT_TEMPLATE = """You read customer complaint emails for a chemical distributor.
 Return ONLY a JSON object with these keys (use "" or false when the email does not say):
 - customer_name: the customer's company name
 - contact_name: the person who wrote the email
@@ -32,26 +32,35 @@ Return ONLY a JSON object with these keys (use "" or false when the email does n
 - refers_to_last_delivery: true if the customer means their latest/last delivery
 - product_related: false if the complaint is about service only
   (e.g. driver behaviour, late delivery, invoicing) and not about a product
-- category: one of Quality defect, Packaging, Labelling, Delivery, Documentation, Suspected falsified product, Safety, Other
+- category: one of {categories}
 - description: the problem in 1-3 short, neutral sentences
 Never invent values that are not in the email."""
 
 
-SUGGEST_PROMPT = f"""You are a quality assurance expert (ISO 9001) at a distributor of
+SUGGEST_PROMPT_TEMPLATE = """You are a quality assurance expert (ISO 9001) at a distributor of
 chemical raw materials and pharmaceutical excipients. The distributor does not manufacture:
 it buys, stores, repacks only if needed, and delivers.
 You receive one complaint as JSON. Return ONLY a JSON object with:
 - possible_causes: list of 2-4 short possible root causes, most likely first
-- most_likely_cause: exactly one of {CAUSES}
+- most_likely_cause: exactly one of {causes}
 - corrective_actions: list of 2-4 objects with
   description (short, starts with a verb),
-  department (exactly one of {DEPARTMENTS}),
+  department (exactly one of {departments}),
   days_to_complete (number)
 The record can be a customer complaint, an internal non-conformity or a health & safety event.
 Include containment first (e.g. quarantine stock of the batch) when product quality is affected,
 a supplier action when the cause may be at the supplier, and for health & safety events
 an immediate safety measure plus a check of the risk assessment.
 Be practical and specific; do not invent facts that are not in the complaint."""
+
+
+def system_prompt_now() -> str:
+    """Built each time, so lists edited by the administrator reach the AI at once."""
+    return SYSTEM_PROMPT_TEMPLATE.replace("{categories}", ", ".join(CATEGORIES))
+
+
+def suggest_prompt() -> str:
+    return SUGGEST_PROMPT_TEMPLATE.replace("{causes}", str(CAUSES)).replace("{departments}", str(DEPARTMENTS))
 
 
 class AIError(Exception):
@@ -78,7 +87,7 @@ class EmailExtractor:
             "report_type", "category", "sector", "severity", "product_name", "batch_number",
             "supplier_name", "quantity_affected", "description",
         )}
-        answer = self._ask_ai(json.dumps(facts, default=str), SUGGEST_PROMPT)
+        answer = self._ask_ai(json.dumps(facts, default=str), suggest_prompt())
         cause = answer.get("most_likely_cause")
         if cause not in CAUSES:
             cause = "Not yet determined"
@@ -116,7 +125,7 @@ class EmailExtractor:
                 temperature=0,
                 response_format={"type": "json_object"},
                 messages=[
-                    {"role": "system", "content": system_prompt or SYSTEM_PROMPT},
+                    {"role": "system", "content": system_prompt or system_prompt_now()},
                     {"role": "user", "content": email_text},
                 ],
             )

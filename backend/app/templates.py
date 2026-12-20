@@ -39,6 +39,7 @@ PLACEHOLDERS = {
     "Approval Step": "Action plan or closure",
     "Approver Role": "QA Admin / QA Manager / Director",
     "Sender Name": "QA Admin who sends the email",
+    "Recipient Name": "Person the email is written to (Draft email of an action or of step 8)",
     "Company": "Company name from Settings",
 }
 
@@ -46,7 +47,7 @@ _SIGN = "\n\nBest regards,\n[Company] QA"
 
 DEFAULT_TEMPLATES: list[dict] = [
     {
-        "key": "customer_ack", "name": "Customer complaint acknowledgement",
+        "key": "customer_ack", "audience": "customer", "name": "Customer complaint acknowledgement",
         "when": "When a customer complaint is recorded", "to": "Customer contact; sales person in cc",
         "subject": "CUSTOMER COMPLAINT - [Complaint Reference] - [Product Name]",
         "body": (
@@ -58,8 +59,8 @@ DEFAULT_TEMPLATES: list[dict] = [
         ),
     },
     {
-        "key": "supplier_complaint", "name": "Complaint notification to supplier",
-        "when": "When the cause is the supplier (QA Admin decides and sends)", "to": "Supplier contact",
+        "key": "supplier_complaint", "audience": "supplier", "name": "Complaint notification to supplier",
+        "when": "Draft email of an action, to the supplier (the person checks and sends it)", "to": "Supplier contact",
         "subject": "CUSTOMER COMPLAINT - [Complaint Reference] - [Product Name] / Batch [Batch Number]",
         "body": (
             "Dear [Supplier Name],\n\n"
@@ -82,7 +83,7 @@ DEFAULT_TEMPLATES: list[dict] = [
         ),
     },
     {
-        "key": "approval_request", "name": "Approval request",
+        "key": "approval_request", "audience": "approver", "name": "Approval request",
         "when": "When the action plan or the closure waits for a signature", "to": "Next approver",
         "subject": "APPROVAL NEEDED - [Complaint Reference] - [Approval Step]",
         "body": (
@@ -93,7 +94,7 @@ DEFAULT_TEMPLATES: list[dict] = [
         ),
     },
     {
-        "key": "action_assignment", "name": "Assignment of an action",
+        "key": "action_assignment", "audience": "colleague", "name": "Assignment of an action",
         "when": "When the action plan is approved", "to": "Person responsible",
         "subject": "ACTION ASSIGNED - [Complaint Reference] - due [Due Date]",
         "body": (
@@ -106,7 +107,7 @@ DEFAULT_TEMPLATES: list[dict] = [
         ),
     },
     {
-        "key": "reminder_before", "name": "Reminder before the due date",
+        "key": "reminder_before", "audience": "colleague", "name": "Reminder before the due date",
         "when": "Days before the due date (see Settings)", "to": "Person responsible",
         "subject": "REMINDER - [Complaint Reference] - action due in [Days Left] days",
         "body": (
@@ -117,7 +118,7 @@ DEFAULT_TEMPLATES: list[dict] = [
         ),
     },
     {
-        "key": "reminder_due", "name": "Reminder on the due date",
+        "key": "reminder_due", "audience": "colleague", "name": "Reminder on the due date",
         "when": "On the due date", "to": "Person responsible",
         "subject": "DUE TODAY - [Complaint Reference] - action [Action Number]",
         "body": (
@@ -128,7 +129,7 @@ DEFAULT_TEMPLATES: list[dict] = [
         ),
     },
     {
-        "key": "reminder_overdue", "name": "Overdue action (escalation)",
+        "key": "reminder_overdue", "audience": "colleague", "name": "Overdue action (escalation)",
         "when": "Days after the due date (see Settings)", "to": "Person responsible; QA Manager in cc",
         "subject": "OVERDUE - [Complaint Reference] - action [Action Number] ([Days Overdue] days late)",
         "body": (
@@ -140,7 +141,35 @@ DEFAULT_TEMPLATES: list[dict] = [
         ),
     },
     {
-        "key": "customer_final", "name": "Final reply to the customer",
+        "key": "customer_update", "audience": "customer", "name": "Progress update to the customer",
+        "when": "Draft email of an action, to the customer (the person checks and sends it)",
+        "to": "Customer contact; sales person in cc",
+        "subject": "CUSTOMER COMPLAINT - [Complaint Reference] - progress update",
+        "body": (
+            "Dear [Contact Name],\n\n"
+            "Further to your complaint regarding [Product Name], Batch No. [Batch Number], "
+            "we would like to update you on our progress.\n\n"
+            "Action in progress: [Action Description]\nExpected completion: [Due Date]\n\n"
+            "We will keep you informed and send you our final reply once the investigation is completed.\n\n"
+            "Thank you for your patience." + _SIGN
+        ),
+    },
+    {
+        "key": "colleague_request", "audience": "colleague", "name": "Request to a colleague",
+        "when": "Draft email of an action, to a colleague who must help (the person checks and sends it)",
+        "to": "Chosen colleague",
+        "subject": "REQUEST - [Complaint Reference] - action [Action Number] - by [Due Date]",
+        "body": (
+            "Dear [Recipient Name],\n\n"
+            "For [Complaint Reference] ([Product Name], Batch No. [Batch Number]) we need your help with "
+            "the following [Action Type]:\n\n"
+            "Action [Action Number]: [Action Description]\nNeeded by: [Due Date]\n"
+            "Responsible for the action: [Responsible]\n\n"
+            "Please reply to this email when it is done, or if you cannot meet the date." + _SIGN
+        ),
+    },
+    {
+        "key": "customer_final", "audience": "customer", "name": "Final reply to the customer",
         "when": "When the record is closed", "to": "Customer contact; sales person in cc",
         "subject": "CUSTOMER COMPLAINT - [Complaint Reference] - investigation result",
         "body": (
@@ -149,6 +178,17 @@ DEFAULT_TEMPLATES: list[dict] = [
             "we have completed our investigation.\n\n"
             "Root cause: [Root Cause]\n\nActions taken:\n[Actions Taken]\n\n[Closure Notes]\n\n"
             "Thank you for bringing this matter to our attention." + _SIGN
+        ),
+    },
+    {
+        "key": "closure_notice", "audience": "colleague", "name": "Result to the responsible persons",
+        "when": "When the record is closed (E04 step 8)", "to": "Action owners and the sales person",
+        "subject": "[Complaint Reference] closed - result of the investigation",
+        "body": (
+            "Dear [Recipient Name],\n\n"
+            "Record [Complaint Reference] ([Product Name], Batch No. [Batch Number], [Customer Name]) is now closed.\n\n"
+            "Root cause: [Root Cause]\n\nActions taken:\n[Actions Taken]\n\n[Closure Notes]\n\n"
+            "Thank you for your help." + _SIGN
         ),
     },
 ]

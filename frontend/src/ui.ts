@@ -46,3 +46,9 @@ export function formData(form: HTMLFormElement): Record<string, string> {
     [...new FormData(form).entries()].map(([k, v]) => [k, String(v).trim()]),
   );
 }
+
+/** Link that opens a controlled document's PDF in a new tab (current version unless one is given). */
+export function pdfLink(number: string, label: string, version = "", cls = "btn btn-light"): string {
+  const q = version ? `?version=${encodeURIComponent(version)}` : "";
+  return `<a class="${cls}" href="/api/documents/${encodeURIComponent(number)}/pdf${q}" target="_blank" rel="noopener">📄 ${esc(label)}</a>`;
+}

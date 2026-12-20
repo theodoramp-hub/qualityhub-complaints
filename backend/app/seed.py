@@ -16,7 +16,7 @@ from datetime import date, datetime, timedelta
 from faker import Faker
 
 from .config import COMPLAINTS_FILE, DOCUMENTS_FILE, INBOX_FILE, MASTER_DATA_FILE, SAMPLE_EMAILS_FILE
-from .lists import APPROVAL_CHAIN, PREFIXES
+from .lists import default_access, APPROVAL_CHAIN, PREFIXES
 from .storage import JsonStore
 
 fake = Faker("en_GB")
@@ -107,6 +107,7 @@ def make_master_data() -> dict:
             "name": f"{first} {last}",
             "title": title,
             "role": role,
+            "access": default_access(role),
             "department": department,
             "sectors": sectors,
             "email": f"{first[0].lower()}.{last.lower()}@qualityhub.example.com",
@@ -288,7 +289,7 @@ def make_demo_complaints(master: dict) -> list[dict]:
                 "cause": CAUSE_BY_CATEGORY[category] if status == "Closed" else "Not yet determined",
                 "sector": product["sector"],
                 "human_error": False if status == "Closed" else None,
-                "possible_causes": "",
+                "possible_causes": "" if status == "Open" else "Supplier production deviation\nDamage in transport\nStorage conditions",
                 "effectiveness_check": "No repeat complaint in 30 days." if status == "Closed" else "",
                 "customer_informed_on": str(today - timedelta(days=1)) if status == "Closed" else None,
                 "approved_by": next(t["name"] for t in master["team"] if t["role"] == "Director") if status == "Closed" else "",
@@ -326,6 +327,7 @@ def make_demo_complaints(master: dict) -> list[dict]:
                 "cause": cause,
                 "human_error": kind == "Health & safety",
                 "description": problem,
+                "possible_causes": cause,
                 "source": "Manual",
                 "status": "In progress",
                 "actions": [
@@ -432,10 +434,42 @@ def make_inbox(master: dict, samples: list[dict]) -> list[dict]:
     return inbox
 
 
+def with_history(c: dict, master: dict) -> dict:
+    """Demo audit trail: created, actions added, and every signature (same shape the app writes)."""
+    qa = next(t for t in master["team"] if t["role"] == "QA Admin")
+    roles = {t["name"]: t["role"] for t in master["team"]}
+    h = [{"at": c["created_at"], "by": qa["name"], "role": "QA Admin", "event": "Record created",
+          "detail": f"{c['report_type']}, source: {c.get('source', 'Manual')}"}]
+    for a in c.get("actions", []):
+        h.append({"at": c["created_at"], "by": qa["name"], "role": "QA Admin", "event": f"Action {a['id']} added",
+                  "detail": f"{a['type']}: {a['description']} - {a['responsible']}"})
+    for s in c.get("approvals", []):
+        step = "action plan" if s["gate"] == "plan" else "closure"
+        h.append({"at": s["at"], "by": s["name"], "role": roles.get(s["name"], s["role"]), "event": s["decision"],
+                  "detail": f"{step} as {s['role']}"})
+    c["history"] = sorted(h, key=lambda e: str(e["at"]))
+    return c
+
+
+def _set_aside_local_files() -> None:
+    """New demo records reuse numbers like CC-2026-0001. Attachments kept for old records would
+    show up on the new ones, so they are moved to a dated backup folder (nothing is deleted)."""
+    from datetime import datetime
+    from .config import ATTACHMENTS_DIR, LOCAL_MASTER_FILE
+    if ATTACHMENTS_DIR.exists() and any(ATTACHMENTS_DIR.iterdir()):
+        backup = ATTACHMENTS_DIR.with_name(f"attachments-backup-{datetime.now():%Y%m%d-%H%M%S}")
+        ATTACHMENTS_DIR.rename(backup)
+        print(f"Old attachments moved to {backup} (not deleted).")
+    if LOCAL_MASTER_FILE.exists():
+        print("WARNING: a real SAP import is still active (data/local/master_data.json). "
+              "Use 'Reset to demo data' on the Master data page before recording a demo.")
+
+
 def main() -> None:
+    _set_aside_local_files()
     master = make_master_data()
     JsonStore(MASTER_DATA_FILE, {}).save(master)
-    JsonStore(COMPLAINTS_FILE, []).save(make_demo_complaints(master))
+    JsonStore(COMPLAINTS_FILE, []).save([with_history(c, master) for c in make_demo_complaints(master)])
     samples = make_sample_emails(master)
     JsonStore(SAMPLE_EMAILS_FILE, []).save(samples)
     JsonStore(DOCUMENTS_FILE, []).save(make_documents(master))

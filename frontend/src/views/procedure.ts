@@ -1,44 +1,48 @@
 // The procedure (D03) as steps, and where the app does each one.
 import { api } from "../api";
 import type { Complaint } from "../types";
-import { esc, formatDate } from "../ui";
+import { esc, formatDate, pdfLink } from "../ui";
 
 /** The steps of the procedure, in order. `done` says if a record has passed the step. */
 export const STEPS: { title: string; ref: string; who: string; app: string; done: (c: Complaint) => boolean }[] = [
-  { title: "Record the event", ref: "§5.3, §5.4", who: "QA Admin",
-    app: "New record: type, dictate, drop an email or pick it from the QA inbox; the AI fills the form and SAP data finds the delivery.",
+  { title: "Report details", ref: "Ε04 · Δ03 §5.3", who: "QA Admin",
+    app: "New record: type, dictate, drop an email or pick it from the QA inbox. The app gives the reference number and dates.",
     done: () => true },
-  { title: "Acknowledge and classify", ref: "§4.0, §5.4", who: "QA Admin",
-    app: "Acknowledgement email drafted; severity (incident / deviation / critical deviation), category and cause chosen.",
-    done: (c) => c.severity !== "" },
-  { title: "Contain", ref: "§5.5 notes", who: "QA Admin",
-    app: "Flags: potential recall, return expected, retained sample. Batch block in ERP and CoA removal are planned checklist items.",
-    done: (c) => c.actions.length > 0 },
-  { title: "Decide corrective actions", ref: "§5.5", who: "QA Manager, Director, department head",
-    app: "AI suggests causes, actions, owners and deadlines; actions added with type, owner and due date.",
-    done: (c) => c.actions.length > 0 },
-  { title: "Approve the action plan", ref: "§5.5", who: "QA Admin → QA Manager → Director",
-    app: "Approval gate 1 with signatures; a rejection needs a reason. Approval-request email drafted.",
+  { title: "Description", ref: "Ε04 · Δ03 §4.0, §5.4", who: "QA Admin",
+    app: "Product, batch, customer, supplier, orders, category, cause, human error and the problem. The AI fills it from the email and SAP data finds the delivery. Severity class chosen; acknowledgement email drafted.",
+    done: (c) => !!c.description && c.severity !== "" },
+  { title: "Identification of causes", ref: "Ε04 · Δ03 §5.5", who: "QA Admin, QA Manager",
+    app: "Possible causes and root cause, with AI suggestions.",
+    done: (c) => !!(c.possible_causes || c.root_cause) },
+  { title: "Correction and proposed corrective action", ref: "Ε04 · Δ03 §5.5", who: "QA Admin → QA Manager → Director",
+    app: "Actions with type, responsible person and proposed date; action plan approval (signatures, a rejection needs a reason).",
     done: (c) => c.plan_gate.approved },
-  { title: "Inform owners and follow up", ref: "§5.5, §5.6", who: "QA Admin",
-    app: "Assignment emails; reminders before, on and after the due date; overdue actions in red.",
-    done: (c) => c.plan_gate.approved && c.actions.every((a) => a.status === "Done") },
-  { title: "Verify and check effectiveness", ref: "§5.6", who: "QA Admin",
-    app: "Owners mark actions done with what was done; effectiveness check and closure notes.",
-    done: (c) => !!c.closure_notes },
-  { title: "Approve closure", ref: "Ε04 closure", who: "QA Admin → QA Manager → Director",
-    app: "Approval gate 2; the record closes and can no longer be edited.",
+  { title: "Follow-up of correction and corrective actions", ref: "Ε04 · Δ03 §5.5, §5.6", who: "Action owners, QA Admin",
+    app: "Owners record what was done, the date and evidence. Assignment emails and reminders before, on and after the due date.",
+    done: (c) => c.plan_gate.approved && c.actions.some((a) => a.status === "Done") && c.actions.every((a) => a.status !== "Open") },
+  { title: "Effectiveness check", ref: "Ε04 · Δ03 §5.6", who: "QA Admin",
+    app: "Were the actions effective? Comments and result (Effective / Not effective).",
+    done: (c) => !!c.effectiveness_check },
+  { title: "Completion of the evaluation", ref: "Ε04 · Δ03 §5.6", who: "QA Admin → QA Manager → Director",
+    app: "Closure notes and closure approval; the record closes and can no longer be edited.",
     done: (c) => c.closure_gate.approved },
-  { title: "Inform the customer and register", ref: "§5.6", who: "QA Admin",
-    app: "Final customer reply drafted (sender + sales person in copy); the register updates by itself.",
-    done: (c) => c.status === "Closed" && !!c.customer_informed_on },
+  { title: "Customer and responsible persons informed", ref: "Ε04 · Δ03 §5.6", who: "QA Admin",
+    app: "Final customer reply drafted (sender + sales person in copy) and the date recorded. Can be added after closing.",
+    done: (c) => !!c.customer_informed_on },
 ];
+
+/** The step to work on: the one after the furthest step done (an earlier gap is shown as "not complete"). */
+export function currentStep(c: Complaint): number {
+  let last = 0;
+  STEPS.forEach((st, i) => { if (st.done(c)) last = i; });
+  return Math.min(last + 1, STEPS.length - 1);
+}
 
 /** Where a record stands in the procedure: a small step tracker. */
 export function stepTracker(c: Complaint): string {
-  const current = STEPS.findIndex((s) => !s.done(c));
+  const current = currentStep(c);
   return `<ol class="tracker">${STEPS.map(
-    (s, i) => `<li class="${current === -1 || i < current ? "ok" : i === current ? "now" : ""}" title="${esc(s.app)}">
+    (s, i) => `<li class="${s.done(c) ? "ok" : i === current ? "now" : i < current ? "missing" : ""}" title="${esc(s.app)}" data-goto="sec-${i + 1}">
       <span>${i + 1}</span>${esc(s.title)}</li>`,
   ).join("")}</ol>`;
 }
@@ -55,6 +59,8 @@ export async function renderProcedure(app: HTMLElement): Promise<void> {
         <td>Issue date <strong>${formatDate(d?.issue_date ?? "")}</strong></td>
       </tr></table>
       <p class="muted">Author ${esc(d?.author ?? "")} · Reviewer ${esc(d?.reviewer ?? "")} · Approver ${esc(d?.approver ?? "")}</p>
+      <div class="btn-row">${d?.pdf ? pdfLink("D03", "View full procedure (PDF)") : ""}
+        ${pdfLink("E04", "Master form E04 (PDF)")} ${pdfLink("A05", "Master register A05 (PDF)")}</div>
     </section>
     <h1>How the app follows the procedure</h1>
     <p class="muted">Each step of the procedure for non-conformities and complaints, who does it, and where the app does it.

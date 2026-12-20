@@ -12,6 +12,7 @@ from html import unescape
 
 from .models import Complaint, EmailText
 from .storage import MasterData
+from .admin import split_emails
 from .templates import DEFAULT_TEMPLATES, fill
 
 
@@ -83,6 +84,39 @@ class EmailPreviews:
         return {"kind": kind, "template": t["name"], "to": to, "cc": cc,
                 "subject": fill(t["subject"], values), "body": fill(t["body"], values)}
 
+    def _copies(self, cfg: dict, who: str, sales_email: str = "") -> str:
+        """Always-copy list for emails to customers / suppliers (Settings page)."""
+        emails: list[str] = []
+        if cfg.get(f"{who}_cc_sales_person", True):  # the sales person of the record's customer
+            emails.append(sales_email)
+        if cfg.get(f"{who}_cc_directors", True):
+            emails += [d.get("email", "") for d in self.master.all_by_role("Director")]
+        if cfg.get(f"{who}_cc_qa_mailbox", True):
+            emails.append(cfg.get("qa_mailbox", ""))
+        emails += split_emails(cfg.get(f"{who}_cc_extra", ""))
+        seen: list[str] = []
+        for e in emails:
+            if e and e.lower() not in (s.lower() for s in seen):
+                seen.append(e)
+        return "; ".join(seen)
+
+    def values(self, c: Complaint, cfg: dict) -> dict:
+        """The [Placeholder] values of a record, used by every template."""
+        qa_admin = self.master.team_by_role("QA Admin") or {"name": "QA Admin"}
+        return {
+            "Complaint Reference": c.id, "Product Name": c.product_name, "Batch Number": c.batch_number,
+            "Customer Name": c.customer_name or c.contact_name, "Contact Name": c.contact_name,
+            "Supplier Name": c.supplier_name, "Supplier Order Number": c.supplier_po,
+            "Our Order Number": c.our_order_number, "Quantity Affected": c.quantity_affected,
+            "Complaint Description": c.description, "Root Cause": c.root_cause or c.cause,
+            "Closure Notes": c.closure_notes, "Sender Name": qa_admin["name"],
+            "Company": cfg.get("company_name", "Demo Chemicals Ltd"),
+            "Actions Taken": "\n".join(
+                f"- {a.description}: cancelled ({a.cancel_reason})" if a.status == "Cancelled"
+                else f"- {a.description}: {a.action_taken}" if a.action_taken
+                else f"- {a.description}" for a in c.actions) or "-",
+        }
+
     def build(self, c: Complaint, today: date | None = None) -> list[dict]:
         today = today or date.today()
         cfg = self.settings.get() if self.settings else {}
@@ -92,27 +126,18 @@ class EmailPreviews:
         qa_admin = self.master.team_by_role("QA Admin") or {"name": "QA Admin"}
         customer = self.master.customer(c.customer_id) if c.customer_id else None
         supplier = self.master.supplier(c.supplier_id) if c.supplier_id else None
-        sales_cc = (customer or {}).get("sales_person_email", "")
-        base = {
-            "Complaint Reference": c.id, "Product Name": c.product_name, "Batch Number": c.batch_number,
-            "Customer Name": c.customer_name or c.contact_name, "Contact Name": c.contact_name,
-            "Supplier Name": c.supplier_name, "Supplier Order Number": c.supplier_po,
-            "Our Order Number": c.our_order_number, "Quantity Affected": c.quantity_affected,
-            "Complaint Description": c.description, "Root Cause": c.root_cause or c.cause,
-            "Closure Notes": c.closure_notes, "Sender Name": qa_admin["name"],
-            "Company": cfg.get("company_name", "Demo Chemicals Ltd"),
-            "Actions Taken": "\n".join(f"- {a.action_taken or a.description}" for a in c.actions) or "-",
-        }
+        customer_cc = self._copies(cfg, "customer", (customer or {}).get("sales_person_email", ""))
+        base = self.values(c, cfg)
         mails: list[dict] = []
         # Customer emails: the person who wrote (contact) + the responsible sales person in copy.
         if c.report_type == "Customer complaint" and c.contact_email:
-            mails.append(self._mail("customer_ack", base, "Acknowledgement to customer", c.contact_email, sales_cc))
+            mails.append(self._mail("customer_ack", base, "Acknowledgement to customer", c.contact_email, customer_cc))
 
         # Approval request: the person whose signature is awaited (plan or closure gate).
         for gate, title in (("plan", "action plan"), ("closure", "closure")):
             state = c.gate_state(gate)
             ready = c.actions if gate == "plan" else (state["signed"] or (c.closure_notes and c.gate_state("plan")["approved"]
-                                                       and all(a.status == "Done" for a in c.actions)))
+                                                       and all(a.status != "Open" for a in c.actions)))
             if c.status != "Closed" and not state["approved"] and ready:
                 person = self.master.team_by_role(state["next_role"])
                 if person:
@@ -122,12 +147,8 @@ class EmailPreviews:
                                             f"Approval request: {title} ({state['next_role']})", person["email"]))
                 break  # one request at a time
 
-        # Supplier: a draft complaint to the supplier when the supplier is (or may be) the cause.
-        # The QA Admin decides whether to send it.
-        maybe_supplier = c.cause.startswith("Supplies") or c.cause in ("", "Not yet determined")
-        if supplier and maybe_supplier and c.status != "Closed":
-            mails.append(self._mail("supplier_complaint", {**base, "Supplier Name": supplier["name"]},
-                                    "Complaint to supplier (QA Admin decides and sends)", supplier.get("email", "")))
+        # Supplier emails are no longer listed here (her decision, 20 Dec): they are drafted per
+        # action ("Draft email"), using the supplier template, and saved as evidence of that action.
 
         for a in c.actions:
             days_left = (a.due_date - today).days
@@ -135,7 +156,7 @@ class EmailPreviews:
                       "Action Description": a.description, "Responsible": a.responsible,
                       "Due Date": f"{a.due_date:%d/%m/%Y}", "Days Left": days_left, "Days Overdue": -days_left}
             mails.append(self._mail("action_assignment", values, f"Assignment of action {a.id}", a.responsible_email))
-            if a.status == "Done":
+            if a.status != "Open":
                 continue
             if days_left == before:
                 mails.append(self._mail("reminder_before", values, f"Reminder: {before} days left (action {a.id})",
@@ -148,7 +169,7 @@ class EmailPreviews:
                                         a.responsible_email, self._role_email(cc_role)))
 
         if c.status == "Closed" and c.report_type == "Customer complaint" and c.contact_email:
-            mails.append(self._mail("customer_final", base, "Final reply to customer", c.contact_email, sales_cc))
+            mails.append(self._mail("customer_final", base, "Final reply to customer", c.contact_email, customer_cc))
         return mails
 
 

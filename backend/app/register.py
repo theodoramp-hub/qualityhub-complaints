@@ -40,7 +40,7 @@ def register_rows(complaints: list[Complaint]) -> list[dict]:
             "cause": c.cause, "human_error": _yes_no(c.human_error), "description": c.description,
             "possible_causes": c.possible_causes,
             "customer_informed": str(c.customer_informed_on or ""),
-            "all_done": _yes_no(bool(c.actions) and all(a.status == "Done" for a in c.actions)),
+            "all_done": _yes_no(bool(c.actions) and all(a.status != "Open" for a in c.actions)),
             "status": c.status, "effectiveness": c.effectiveness_check,
             "effectiveness_status": c.effectiveness_status,
             "approved_by": c.approved_by, "closed_on": str(c.closed_on or ""),
@@ -48,7 +48,7 @@ def register_rows(complaints: list[Complaint]) -> list[dict]:
         for a in c.actions or [None]:
             rows.append({**base, **({
                 "action_no": a.id, "action": f"{a.type}: {a.description}", "responsible": a.responsible,
-                "due": str(a.due_date), "action_taken": a.action_taken, "done": _yes_no(a.status == "Done"),
+                "due": str(a.due_date), "action_taken": a.action_taken, "done": "Cancelled" if a.status == "Cancelled" else _yes_no(a.status == "Done"),
                 "completed_on": str(a.completed_on or ""), "overdue": a.is_overdue,
             } if a else {"action_no": "", "action": "", "responsible": "", "due": "", "action_taken": "",
                          "done": "", "completed_on": "", "overdue": False})})

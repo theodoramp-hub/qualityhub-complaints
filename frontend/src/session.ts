@@ -16,3 +16,14 @@ export function signIn(user: TeamMember): void {
 export function signOut(): void {
   localStorage.removeItem(KEY);
 }
+
+/** Access level: Administrator, QA, Approver or User. Older saved sign-ins fall back to the approval role. */
+export function accessLevel(user: TeamMember | null = currentUser()): string {
+  if (!user) return "";
+  if (user.access) return user.access;
+  return ({ "QA Admin": "Administrator", "QA Manager": "QA", Director: "Approver" } as Record<string, string>)[user.role] ?? "User";
+}
+/** Web administrator: Users, Settings, SAP / master data imports. */
+export const isAdmin = () => accessLevel() === "Administrator";
+/** QA work: edit records, assign actions, AI, emails, controlled documents. */
+export const canEditRecords = () => ["Administrator", "QA"].includes(accessLevel());

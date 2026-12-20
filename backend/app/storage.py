@@ -38,8 +38,15 @@ class MasterData:
     """Customers, products, suppliers, team, sales and purchases (all fake)."""
 
     def __init__(self, store: JsonStore):
+        self.use(store)
+
+    def use(self, store: JsonStore) -> None:
+        """(Re)load from a file: the fake demo data, or a local SAP import."""
         self.store = store
         data = store.load()
+        self.source: str = data.get("source", "Fake demo data")
+        self.batches: list[dict] = data.get("batches", [])
+        self.sectors: list[str] = data.get("sectors", [])  # from SAP BP Properties, if imported
         self.loaded_at: str = data.get("generated_at", "")
         self.customers: list[dict] = data.get("customers", [])
         self.products: list[dict] = data.get("products", [])
@@ -73,6 +80,9 @@ class MasterData:
     def team_member(self, name: str) -> Optional[dict]:
         """An ACTIVE team member by name (inactive people cannot act or sign)."""
         return self._find(self.active_team(), "name", name)
+
+    def all_by_role(self, role: str) -> list[dict]:
+        return [t for t in self.active_team() if t.get("role") == role]
 
     def team_by_role(self, role: str) -> Optional[dict]:
         return self._find(self.active_team(), "role", role)

@@ -3,20 +3,51 @@ import { api } from "../api";
 import type { Candidate, Complaint, ComplaintInput, Lists, MasterData, Sale, Similar } from "../types";
 import { esc, formatDate, formData, options, toast, today } from "../ui";
 import { micButton } from "../speech";
+import { makeDropZone } from "../attachments";
 import { PICKED_EMAIL_KEY } from "./inbox";
+
+// ---------- draft of the record being written ----------
+// Kept while you visit other pages (and in the browser's storage, so it also survives a refresh).
+// Dropped files are kept only while the app stays open: after a refresh they must be dropped again.
+interface Draft { fields: Record<string, string>; email: string; files: File[]; fileNames: string[]; savedAt: string }
+const DRAFT_KEY = "qh-new-record-draft";
+let draft: Draft | null = null;
+
+function loadDraft(): Draft | null {
+  if (draft) return draft;
+  try {
+    const stored = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null") as Draft | null;
+    return stored ? { ...stored, files: [] } : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveDraft(d: Draft | null): void {
+  draft = d;
+  if (d) localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...d, files: [] }));
+  else localStorage.removeItem(DRAFT_KEY);
+}
+
+/** True when a record is being written (shown in the menu). */
+export function hasDraft(): boolean {
+  return Boolean(loadDraft());
+}
 
 export async function renderNewComplaint(app: HTMLElement): Promise<void> {
   const [master, lists, samples] = await Promise.all([api.master(), api.lists(), api.sampleEmails()]);
 
   app.innerHTML = `
     <h1>New record</h1>
+    <div id="draft-note" class="draft-note hidden"></div>
     <div class="two-col">
       <section class="panel">
         <h2>1. Customer email (optional)</h2>
         <label id="dropzone" class="dropzone">
-          Drop an email here (.eml or Outlook .msg), or click to choose a file
-          <input type="file" id="email-file" accept=".eml,.msg" hidden />
+          Drop the email (.msg / .eml) and any photos or PDFs here, several at once, or click to choose
+          <input type="file" id="email-file" multiple hidden />
         </label>
+        <div id="queued" class="queued"></div>
         <select id="sample">
           <option value="">Load a sample email (fake)…</option>
           ${samples.map((s, i) => `<option value="${i}">Sample ${i + 1}: ${esc(s.from)}</option>`).join("")}
@@ -50,6 +81,7 @@ export async function renderNewComplaint(app: HTMLElement): Promise<void> {
 
   const form = app.querySelector<HTMLFormElement>("#complaint-form")!;
   const emailBox = app.querySelector<HTMLTextAreaElement>("#email")!;
+  const queued: File[] = []; // files to archive as attachments once the record is saved
   const linked = wireLinkedDropdowns(form, master);
   micButton(emailBox, app.querySelector<HTMLButtonElement>("#mic")!, app.querySelector<HTMLSelectElement>("#mic-lang")!);
 
@@ -63,37 +95,78 @@ export async function renderNewComplaint(app: HTMLElement): Promise<void> {
     toast("Email loaded from the QA inbox. Press Read email with AI.");
   }
 
+  // Bring back the record you were writing before you left this page.
+  const draftNote = app.querySelector<HTMLDivElement>("#draft-note")!;
+  const earlier = picked ? null : loadDraft();
+  if (earlier) {
+    emailBox.value = earlier.email;
+    await linked.fill(earlier.fields);
+    for (const [name, value] of Object.entries(earlier.fields)) {
+      const el = form.elements.namedItem(name) as HTMLInputElement | null;
+      if (!el) continue;
+      if (el.type === "checkbox") el.checked = value === "on";
+      else el.value = value;
+    }
+    queued.push(...earlier.files);
+    const lostFiles = earlier.fileNames.length > earlier.files.length;
+    draftNote.innerHTML = `<strong>Draft restored</strong> (last change ${new Date(earlier.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}).
+      ${lostFiles ? `The page was refreshed, so please drop these files again: ${earlier.fileNames.map(esc).join(", ")}.` : ""}
+      <button type="button" class="btn btn-small btn-light" id="discard-draft">Discard draft</button>`;
+    draftNote.classList.remove("hidden");
+    draftNote.querySelector("#discard-draft")!.addEventListener("click", () => {
+      if (!confirm("Delete this draft and start an empty record?")) return;
+      saveDraft(null);
+      void renderNewComplaint(app);
+    });
+  }
+  const keepDraft = () => {
+    const fields = formData(form);
+    const typed = emailBox.value.trim() || queued.length ||
+      Object.entries(fields).some(([k, v]) => v && !["source", "email_id", "occurred_on", "report_type", "severity", "cause", "category"].includes(k));
+    saveDraft(typed ? { fields, email: emailBox.value, files: [...queued], fileNames: queued.map((f) => f.name), savedAt: new Date().toISOString() } : null);
+  };
+  form.addEventListener("input", keepDraft);
+  form.addEventListener("change", keepDraft);
+  emailBox.addEventListener("input", keepDraft);
+
   app.querySelector<HTMLSelectElement>("#sample")!.addEventListener("change", (e) => {
     const i = (e.target as HTMLSelectElement).value;
     emailBox.value = i === "" ? "" : `From: ${samples[+i].from}\n\n${samples[+i].body}`;
   });
 
-  // Drag & drop (or choose) an email file: the backend turns it into text.
+  // Drag & drop (or choose) files. The first email is read into the text box; every file
+  // (the email itself, photos, PDFs) is kept and archived as an attachment when the record is saved.
   const dropzone = app.querySelector<HTMLLabelElement>("#dropzone")!;
-  const readFile = async (file: File | undefined) => {
-    if (!file) return;
+  const queuedBox = app.querySelector<HTMLDivElement>("#queued")!;
+  const showQueue = () => {
+    queuedBox.innerHTML = queued.length
+      ? `<strong>Will be attached when you save:</strong> ${queued.map((f, n) =>
+          `<span class="att-chip">${esc(f.name)} <button type="button" data-n="${n}" title="Remove">×</button></span>`).join(" ")}`
+      : "";
+    queuedBox.querySelectorAll<HTMLButtonElement>("button").forEach((b) =>
+      b.addEventListener("click", () => { queued.splice(Number(b.dataset.n), 1); showQueue(); keepDraft(); }));
+  };
+  const readFiles = async (files: File[]) => {
+    queued.push(...files);
+    showQueue();
+    keepDraft();
+    const mailFile = files.find((f) => /\.(eml|msg)$/i.test(f.name));
+    if (!mailFile) return;
     try {
-      const mail = await api.parseEmail(file);
+      const mail = await api.parseEmail(mailFile);
       emailBox.value = `From: ${mail.sender}\nTo: ${mail.to}\nDate: ${mail.date}\nSubject: ${mail.subject}\n\n${mail.body}`;
-      toast(`Email "${mail.subject || file.name}" loaded. Now press Read email with AI.`);
+      keepDraft();
+      toast(`Email "${mail.subject || mailFile.name}" loaded. Its attachments are archived with it when you save. Now press Read email with AI.`);
     } catch (err) {
       toast((err as Error).message, "error");
     }
   };
-  dropzone.addEventListener("dragover", (e) => {
-    e.preventDefault(); // allow dropping here
-    dropzone.classList.add("over");
-  });
-  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("over"));
-  dropzone.addEventListener("drop", (e) => {
-    e.preventDefault(); // stop the browser opening the file
-    dropzone.classList.remove("over");
-    void readFile(e.dataTransfer?.files[0]);
-  });
+  makeDropZone(dropzone, (files) => void readFiles(files));
+  if (queued.length) showQueue();
   app.querySelector<HTMLInputElement>("#email-file")!.addEventListener("change", (e) => {
     const input = e.target as HTMLInputElement;
-    void readFile(input.files?.[0]);
-    input.value = ""; // so the same file can be chosen again
+    void readFiles(Array.from(input.files ?? []));
+    input.value = "";
   });
 
   // Duplicate check: earlier records with the same batch or product.
@@ -126,6 +199,7 @@ export async function renderNewComplaint(app: HTMLElement): Promise<void> {
         void checkSimilar();
       });
       app.querySelector("#warnings")!.innerHTML = result.warnings.map((w) => `<li>${esc(w)}</li>`).join("");
+      keepDraft();
       toast("AI filled the form. Please check every field before saving.");
     } catch (err) {
       toast((err as Error).message, "error");
@@ -141,6 +215,15 @@ export async function renderNewComplaint(app: HTMLElement): Promise<void> {
     if (dup && !confirm(`${dup.id} is still open for the same customer and batch. Save a new record anyway?`)) return;
     try {
       const created = await api.createComplaint(toInput(formData(form)));
+      saveDraft(null);
+      if (queued.length) {
+        try {
+          const added = await api.uploadAttachments(created.id, queued);
+          toast(`${added.length} attachment(s) archived in ${created.id}.`);
+        } catch (err) {
+          toast(`Record saved, but the files were not attached: ${(err as Error).message}`, "error");
+        }
+      }
       toast(`Record ${created.id} saved.`);
       location.hash = `#/complaint/${created.id}`;
     } catch (err) {

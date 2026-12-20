@@ -38,7 +38,7 @@ export async function renderLogin(app: HTMLElement, onDone: () => void): Promise
               (t, i) => `<button class="picker-item" data-i="${i}">
                 <span class="avatar">${esc(initials(t.name))}</span>
                 <span><strong>${esc(t.name)}</strong><br><small>${esc(t.email)}</small><br>
-                <small class="muted">${esc(t.title ?? t.role)} · ${esc(t.role)}</small></span></button>`,
+                <small class="muted">${esc(t.title ?? t.role)} · ${esc(t.access ?? "")}${["QA Admin", "QA Manager", "Director"].includes(t.role) ? ` · signs as ${esc(t.role)}` : ""}</small></span></button>`,
             )
             .join("")}
         </div>

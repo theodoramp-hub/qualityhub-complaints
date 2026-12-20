@@ -4,21 +4,24 @@ FastAPI turns the Python functions below into web addresses (API endpoints)
 that the browser can call. Open http://127.0.0.1:8000/docs to try them.
 """
 
+from datetime import date, datetime
 from typing import Optional
 
 from fastapi import FastAPI, File, Header, HTTPException, Query, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from .admin import (
     DocumentIn, DocumentService, PermissionError_, RuleError_, SettingsIn, SettingsService,
-    UserIn, UserService, UserUpdate, is_admin,
+    UserIn, UserService, UserUpdate, can_edit_records, is_admin,
 )
 from .ai import AIError, EmailExtractor
 from .register import register_rows, register_xlsx
 from .complaints import ComplaintService, NotFoundError, RuleError
 from .emails import EmailFileError, EmailPreviews, read_email_file
-from .templates import PLACEHOLDERS, TemplateError, TemplateIn, TemplateService
+from .attachments import KINDS as ATTACHMENT_KINDS, AttachmentError, AttachmentStore, SentEmail
+from .sap_import import ImportError_, import_files
+from .templates import fill, PLACEHOLDERS, TemplateError, TemplateIn, TemplateService
 from .config import (
     COMPLAINTS_FILE,
     DOCUMENTS_FILE,
@@ -26,10 +29,15 @@ from .config import (
     MASTER_DATA_FILE,
     SETTINGS_FILE,
     TEMPLATES_FILE,
+    SAMPLE_DOCS_DIR,
+    LOCAL_DOCS_DIR,
+    ATTACHMENTS_DIR,
+    LOCAL_MASTER_FILE,
     OPENAI_API_KEY,
     OPENAI_MODEL,
     SAMPLE_EMAILS_FILE,
 )
+from pydantic import BaseModel
 from .models import (
     ActionCreate,
     ActionUpdate,
@@ -40,7 +48,7 @@ from .models import (
     EmailText,
     ExtractRequest,
 )
-from .lists import all_lists
+from .lists import APPROVAL_CHAIN, DEFAULTS, EDITABLE, all_lists, apply_overrides
 from .storage import JsonStore, MasterData
 
 app = FastAPI(title="QualityHub Complaints API", version="0.1.0")
@@ -53,12 +61,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-master = MasterData(JsonStore(MASTER_DATA_FILE, {}))
+# Real SAP data (local import) wins over the fake demo data when it exists.
+master = MasterData(JsonStore(LOCAL_MASTER_FILE if LOCAL_MASTER_FILE.exists() else MASTER_DATA_FILE, {}))
 service = ComplaintService(JsonStore(COMPLAINTS_FILE, []), master)
 extractor = EmailExtractor(master, OPENAI_API_KEY, OPENAI_MODEL)
 settings = SettingsService(JsonStore(SETTINGS_FILE, {}))
-documents = DocumentService(JsonStore(DOCUMENTS_FILE, []))
+documents = DocumentService(JsonStore(DOCUMENTS_FILE, []), SAMPLE_DOCS_DIR, LOCAL_DOCS_DIR)
 users = UserService(master)
+attachments = AttachmentStore(ATTACHMENTS_DIR)
+apply_overrides(settings.store.load().get("lists", {}))  # administrator's saved drop-down lists
 templates = TemplateService(JsonStore(TEMPLATES_FILE, []))
 previews = EmailPreviews(master, settings, templates)
 
@@ -79,6 +90,21 @@ def run(fn, *args):
         raise HTTPException(status_code=403, detail=str(e))
 
 
+def signed_in(x_user: Optional[str]) -> dict:
+    """The signed-in person (demo: from the X-User header; real version: Microsoft 365 token)."""
+    person = master.team_member(x_user or "")
+    if not person:
+        raise HTTPException(status_code=401, detail="Please sign in.")
+    return person
+
+
+def qa_user(x_user: Optional[str]) -> dict:
+    person = signed_in(x_user)
+    if not can_edit_records(person):
+        raise HTTPException(status_code=403, detail="Only QA (QA Admin, QA Manager) or an administrator can change records.")
+    return person
+
+
 def admin_user(x_user: Optional[str]) -> dict:
     """The signed-in person (sent by the frontend in the X-User header) must be an administrator.
 
@@ -86,7 +112,7 @@ def admin_user(x_user: Optional[str]) -> dict:
     """
     person = master.team_member(x_user or "")
     if not is_admin(person):
-        raise HTTPException(status_code=403, detail="Only administrators (QA Admin, QA Manager, Director) can do this.")
+        raise HTTPException(status_code=403, detail="Only the web administrator can do this.")
     return person
 
 
@@ -111,9 +137,9 @@ def get_master_data() -> dict:
 @app.get("/api/master/summary")
 def master_summary() -> dict:
     """Numbers for the Master Data overview cards."""
-    batches = {p["batch_number"] for p in master.purchases}
+    batches = {p["batch_number"] for p in master.purchases} | {b["batch_number"] for b in master.batches}
     return {
-        "source": settings.get()["data_source"],
+        "source": master.source,
         "loaded_at": master.loaded_at,
         "customers": len(master.customers),
         "products": len(master.products),
@@ -129,10 +155,35 @@ def master_summary() -> dict:
 def master_table(name: str) -> list[dict]:
     """One master-data table for the Master Data tabs."""
     tables = {"customers": master.customers, "products": master.products, "suppliers": master.suppliers,
-              "sales": master.sales, "purchases": master.purchases}
+              "sales": master.sales, "purchases": master.purchases, "batches": master.batches}
     if name not in tables:
         raise HTTPException(status_code=404, detail="Unknown table.")
     return tables[name]
+
+
+@app.post("/api/master/import")
+async def import_sap(files: list[UploadFile] = File(...), x_user: Optional[str] = Header(None)) -> dict:
+    """Administrator uploads the 4 SAP query results (Excel/CSV). Saved locally, never on GitHub."""
+    admin_user(x_user)
+    data = [(f.filename or "file", await f.read()) for f in files]
+    try:
+        result, counts, warnings = import_files(data, master.team)
+    except ImportError_ as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    store = JsonStore(LOCAL_MASTER_FILE, {})
+    store.save(result)
+    master.use(store)
+    return {"counts": counts, "warnings": warnings, "summary": master_summary()}
+
+
+@app.delete("/api/master/import")
+def back_to_demo_data(x_user: Optional[str] = Header(None)) -> dict:
+    """Go back to the fake demo data (the local SAP file is renamed, not deleted)."""
+    admin_user(x_user)
+    if LOCAL_MASTER_FILE.exists():
+        LOCAL_MASTER_FILE.replace(LOCAL_MASTER_FILE.with_suffix(f".{datetime.now():%Y%m%d-%H%M%S}.bak"))
+    master.use(JsonStore(MASTER_DATA_FILE, {}))
+    return master_summary()
 
 
 # ---------- users, settings, documents ----------
@@ -181,6 +232,57 @@ def reset_template(key: str, x_user: Optional[str] = Header(None)) -> dict:
     return _template_call(templates.reset, key, person)
 
 
+# ---------- drop-down lists (administrator) ----------
+LOCKED_VALUES = {  # values the app's own rules use, so they cannot be removed
+    "causes": ["Not yet determined", "Supplies (supplier)"],
+    "departments": ["Quality, Safety & Health"],
+    "severities": ["Incident", "Deviation", "Critical deviation"],
+    "action_types": ["Corrective action"],
+}
+
+
+def _lists_view() -> dict:
+    view = {key: {"label": label, "values": list(values), "default": DEFAULTS[key],
+                  "locked": LOCKED_VALUES.get(key, []), "from_sap": False}
+            for key, (label, values) in EDITABLE.items()}
+    if master.sectors:
+        view["sectors"].update(values=list(master.sectors), from_sap=True)
+    return view
+
+
+@app.get("/api/settings/lists")
+def get_editable_lists() -> dict:
+    return _lists_view()
+
+
+@app.put("/api/settings/lists")
+def save_editable_lists(data: dict[str, list[str]], x_user: Optional[str] = Header(None)) -> dict:
+    """Administrator changes the drop-down lists. Old records keep their old values."""
+    admin_user(x_user)
+    clean: dict[str, list[str]] = {}
+    for key, values in data.items():
+        if key not in EDITABLE:
+            raise HTTPException(status_code=400, detail=f"The list '{key}' cannot be edited here.")
+        if key == "sectors" and master.sectors:
+            continue  # comes from SAP: change the BP Properties in SAP and import again
+        items = [v.strip() for v in values if v and v.strip()]
+        if not items:
+            raise HTTPException(status_code=400, detail=f"{EDITABLE[key][0]}: the list cannot be empty.")
+        if len(set(i.lower() for i in items)) != len(items):
+            raise HTTPException(status_code=400, detail=f"{EDITABLE[key][0]}: a value appears twice.")
+        if any(len(i) > 60 for i in items):
+            raise HTTPException(status_code=400, detail=f"{EDITABLE[key][0]}: keep each value under 60 characters.")
+        for keep in LOCKED_VALUES.get(key, []):
+            if keep not in items:
+                raise HTTPException(status_code=400, detail=f"{EDITABLE[key][0]}: '{keep}' is needed by the app and must stay.")
+        clean[key] = items
+    current = settings.store.load()
+    current["lists"] = {**current.get("lists", {}), **clean}
+    settings.store.save(current)
+    apply_overrides(current["lists"])
+    return _lists_view()
+
+
 @app.get("/api/settings")
 def get_settings() -> dict:
     return settings.get()
@@ -194,13 +296,35 @@ def save_settings(data: SettingsIn, x_user: Optional[str] = Header(None)) -> dic
 
 @app.get("/api/documents")
 def list_documents() -> list[dict]:
-    """Controlled documents: procedures, forms, registers, with versions."""
-    return documents.all()
+    """Controlled documents: procedures, forms, registers, with versions (and which have a PDF)."""
+    return documents.all_with_pdfs()
+
+
+@app.get("/api/documents/{number}/pdf")
+def document_pdf(number: str, version: str = ""):
+    """Open the full document as a PDF in the browser (current version unless one is given)."""
+    doc = documents.get(number)
+    if not doc:
+        raise HTTPException(status_code=404, detail=f"No document {number}.")
+    path = documents.pdf_path(number, version or doc["version"])
+    if not path:
+        raise HTTPException(status_code=404, detail=f"No PDF for {number} version {version or doc['version']} yet.")
+    return FileResponse(path, media_type="application/pdf", filename=f"{number}-v{version or doc['version']}.pdf",
+                        content_disposition_type="inline")
+
+
+@app.post("/api/documents/{number}/pdf")
+async def upload_document_pdf(number: str, version: str, file: UploadFile = File(...),
+                              x_user: Optional[str] = Header(None)) -> dict:
+    """QA uploads the PDF of one version. Stored in data/local/ (never pushed to GitHub)."""
+    qa_user(x_user)
+    content = await file.read()
+    return run(documents.save_pdf, number, version, content)
 
 
 @app.post("/api/documents")
 def save_document(data: DocumentIn, x_user: Optional[str] = Header(None)) -> dict:
-    admin_user(x_user)
+    qa_user(x_user)
     return run(documents.save, data)
 
 
@@ -231,7 +355,10 @@ def get_register_xlsx() -> Response:
 @app.get("/api/lists")
 def get_lists() -> dict:
     """Drop-down values: report types, categories, severities, causes, departments."""
-    return all_lists()
+    lists = all_lists()
+    if master.sectors:  # after a SAP import the sectors are SAP's BP Properties
+        lists = {**lists, "sectors": master.sectors}
+    return lists
 
 
 @app.get("/api/sales")
@@ -265,19 +392,57 @@ def get_complaint(complaint_id: str):
 
 
 @app.post("/api/complaints", response_model=Complaint, status_code=201)
-def create_complaint(data: ComplaintCreate):
-    return run(service.create, data)
+def create_complaint(data: ComplaintCreate, x_user: Optional[str] = Header(None)):
+    """Anyone signed in may report a problem (ISO 45001: everyone can report). QA classifies it."""
+    person = signed_in(x_user)
+    cfg = settings.get()
+    roles = {"plan": cfg.get("approval_plan_roles", []), "closure": cfg.get("approval_closure_roles", [])}
+    created = run(service.create, data, roles)
+    return service.log(created.id, person, "Record created", f"{created.report_type}, source: {created.source}")
+
+
+def _label(field: str) -> str:
+    return field.replace("_", " ").capitalize()
+
+
+class ApproversIn(BaseModel):
+    gate: str
+    roles: list[str]
+
+
+@app.put("/api/complaints/{complaint_id}/approvers", response_model=Complaint)
+def set_approvers(complaint_id: str, data: ApproversIn, x_user: Optional[str] = Header(None)):
+    """QA chooses who signs a gate on this record, before the first signature."""
+    person = qa_user(x_user)
+    run(service.set_approvers, complaint_id, data.gate, data.roles)
+    step = "action plan" if data.gate == "plan" else "closure"
+    return service.log(complaint_id, person, "Approvers changed", f"{step}: {' -> '.join(r for r in APPROVAL_CHAIN if r in data.roles)}")
 
 
 @app.patch("/api/complaints/{complaint_id}", response_model=Complaint)
-def update_complaint(complaint_id: str, data: ComplaintUpdate):
-    return run(service.update, complaint_id, data)
+def update_complaint(complaint_id: str, data: ComplaintUpdate, x_user: Optional[str] = Header(None)):
+    person = qa_user(x_user)
+    before = run(service.get, complaint_id)
+    after = run(service.update, complaint_id, data)
+    changed = [f for f in data.model_dump(exclude_unset=True) if getattr(before, f, None) != getattr(after, f, None)]
+    if not changed:
+        return after
+    return service.log(complaint_id, person, "Record edited", "Changed: " + ", ".join(_label(f) for f in changed))
 
 
 @app.post("/api/complaints/{complaint_id}/approve", response_model=Complaint)
-def approve(complaint_id: str, data: ApprovalRequest):
+def approve(complaint_id: str, data: ApprovalRequest, x_user: Optional[str] = Header(None)):
     """Sign a gate (plan or closure): QA Admin -> QA Manager -> Director."""
-    return run(service.approve, complaint_id, data)
+    person = signed_in(x_user)
+    if person["name"] != data.user:
+        raise HTTPException(status_code=403, detail="You can only sign with your own name.")
+    after = run(service.approve, complaint_id, data)
+    step = "action plan" if data.gate == "plan" else "closure"
+    detail = f"{step} as {person['role']}" + (f": {data.comment}" if data.comment else "")
+    after = service.log(complaint_id, person, data.decision, detail)
+    if data.gate == "closure" and after.status == "Closed":
+        after = service.log(complaint_id, person, "Record closed", "all closure signatures complete")
+    return after
 
 
 @app.get("/api/similar")
@@ -293,13 +458,58 @@ def complaint_emails(complaint_id: str) -> list[dict]:
 
 
 @app.post("/api/complaints/{complaint_id}/actions", response_model=Complaint, status_code=201)
-def add_action(complaint_id: str, data: ActionCreate):
-    return run(service.add_action, complaint_id, data)
+def add_action(complaint_id: str, data: ActionCreate, x_user: Optional[str] = Header(None)):
+    person = qa_user(x_user)
+    after = run(service.add_action, complaint_id, data)
+    a = after.actions[-1]
+    return service.log(complaint_id, person, f"Action {a.id} added",
+                       f"{a.type}: {a.description} - {a.responsible}, due {a.due_date:%d/%m/%Y}")
 
 
 @app.patch("/api/complaints/{complaint_id}/actions/{action_id}", response_model=Complaint)
-def update_action(complaint_id: str, action_id: int, data: ActionUpdate):
-    return run(service.update_action, complaint_id, action_id, data)
+def update_action(complaint_id: str, action_id: int, data: ActionUpdate, x_user: Optional[str] = Header(None)):
+    """QA may change anything. The person responsible may record only their own result:
+    status, what was done, and the completion date."""
+    person = signed_in(x_user)
+    if not can_edit_records(person):
+        action = next((a for a in run(service.get, complaint_id).actions if a.id == action_id), None)
+        if not action or action.responsible != person["name"]:
+            raise HTTPException(status_code=403, detail="You can only update actions assigned to you.")
+        extra = set(data.model_dump(exclude_unset=True)) - {"status", "action_taken", "completed_on", "evidence"}
+        if extra or data.status == "Cancelled":
+            raise HTTPException(status_code=403, detail="You can record only what was done and the date. Ask QA for other changes.")
+    after = run(service.update_action, complaint_id, action_id, data)
+    a = next(x for x in after.actions if x.id == action_id)
+    fields = data.model_dump(exclude_unset=True)
+    if fields.get("status") == "Done":
+        event, detail = f"Action {action_id} done", f"{a.action_taken} ({a.completed_on:%d/%m/%Y})" + (
+            f", evidence: Att. {', '.join(map(str, a.evidence))}" if a.evidence else "")
+    elif fields.get("status") == "Cancelled":
+        event, detail = f"Action {action_id} cancelled", a.cancel_reason
+    elif fields.get("status") == "Open":
+        event, detail = f"Action {action_id} reopened", ""
+    else:
+        event, detail = f"Action {action_id} changed", "Changed: " + ", ".join(_label(f) for f in fields)
+    return service.log(complaint_id, person, event, detail)
+
+
+@app.delete("/api/complaints/{complaint_id}/actions/{action_id}", response_model=Complaint)
+def remove_action(complaint_id: str, action_id: int, x_user: Optional[str] = Header(None)):
+    """QA removes a proposed action, before the action plan is signed."""
+    person = qa_user(x_user)
+    before = next((a for a in run(service.get, complaint_id).actions if a.id == action_id), None)
+    run(service.remove_action, complaint_id, action_id)
+    return service.log(complaint_id, person, f"Action {action_id} removed",
+                       before.description if before else "")
+
+
+@app.get("/api/audit")
+def audit_trail(x_user: Optional[str] = Header(None)) -> list[dict]:
+    """Every audit-trail line of every record, newest first (who approved what, who changed what)."""
+    signed_in(x_user)
+    rows = [{"record": c.id, "record_type": c.report_type, **h.model_dump(mode="json")}
+            for c in service.find_all() for h in c.history]
+    return sorted(rows, key=lambda r: r["at"], reverse=True)
 
 
 @app.get("/api/stats")
@@ -319,10 +529,186 @@ def ai_extract(data: ExtractRequest) -> dict:
 
 
 @app.post("/api/complaints/{complaint_id}/ai-suggest")
-def ai_suggest(complaint_id: str) -> dict:
+def ai_suggest(complaint_id: str, x_user: Optional[str] = Header(None)) -> dict:
+    qa_user(x_user)
     """AI suggests possible causes and corrective actions (nothing is saved)."""
     complaint = run(service.get, complaint_id)
     return run(extractor.suggest, complaint.model_dump())
+
+
+class ActionEmailIn(BaseModel):
+    template: str  # template key, e.g. "supplier_complaint", "customer_update", "action_assignment"
+    colleague: str = ""  # team member name, for colleague templates
+
+
+def _may_work_on_action(person: dict, complaint, action_id: int):
+    action = next((a for a in complaint.actions if a.id == action_id), None)
+    if not action:
+        raise HTTPException(status_code=404, detail=f"Action {action_id} was not found.")
+    if not can_edit_records(person) and action.responsible != person["name"]:
+        raise HTTPException(status_code=403, detail="Only QA or the person responsible for this action can do this.")
+    return action
+
+
+@app.post("/api/complaints/{complaint_id}/actions/{action_id}/email-draft")
+def action_email_draft(complaint_id: str, action_id: int, data: ActionEmailIn,
+                       x_user: Optional[str] = Header(None)) -> dict:
+    """Draft the email that carries out an action, from one of the Email templates (so every
+    email the app proposes follows the approved wording). Nothing is sent: the person checks it,
+    sends it from Outlook and saves it as evidence of the action."""
+    person = signed_in(x_user)
+    c = run(service.get, complaint_id)
+    action = _may_work_on_action(person, c, action_id)
+    try:
+        t = templates.get(data.template)
+    except TemplateError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    audience = t.get("audience", "")
+    if audience not in ("customer", "supplier", "colleague"):
+        raise HTTPException(status_code=400, detail=f"'{t['name']}' is not used for action emails.")
+    cfg = settings.get()
+    customer = master.customer(c.customer_id) if c.customer_id else None
+    supplier = master.supplier(c.supplier_id) if c.supplier_id else None
+    sales = (customer or {}).get("sales_person_email", "")
+    if audience == "supplier":
+        # No supplier in the master data (e.g. not imported yet): the person types the address.
+        name = supplier["name"] if supplier else (c.supplier_name or "[Supplier Name]")
+        to, cc = (supplier or {}).get("email", ""), previews._copies(cfg, "supplier", sales)
+    elif audience == "customer":
+        name = c.contact_name or c.customer_name or "[Contact Name]"
+        to, cc = c.contact_email, previews._copies(cfg, "customer", sales)
+    else:
+        mate = master.team_member(data.colleague or action.responsible)
+        if not mate:
+            raise HTTPException(status_code=400, detail="Please choose a colleague.")
+        name, to = mate["name"], mate["email"]
+        boss = master.team_by_role(cfg.get("late_reminder_cc_role", "QA Manager")) or {}
+        cc = boss.get("email", "") if data.template == "reminder_overdue" else ""
+    days_left = (action.due_date - date.today()).days
+    values = {
+        **previews.values(c, cfg),
+        "Action Number": action.id, "Action Type": action.type.lower(), "Action Description": action.description,
+        "Responsible": action.responsible, "Due Date": f"{action.due_date:%d/%m/%Y}",
+        "Days Left": days_left, "Days Overdue": -days_left, "Recipient Name": name,
+    }
+    if audience == "supplier":
+        values["Supplier Name"] = name
+    return {"to": to, "cc": cc, "subject": fill(t["subject"], values), "body": fill(t["body"], values),
+            "template": t["name"], "version": t.get("version", 1), "action_id": action.id}
+
+
+ALL_RESPONSIBLE = "__all__"
+
+
+@app.post("/api/complaints/{complaint_id}/email-draft")
+def record_email_draft(complaint_id: str, data: ActionEmailIn, x_user: Optional[str] = Header(None)) -> dict:
+    """Draft a record-level email (E04 step 8: final reply to the customer, result to the responsible
+    persons) from an Email template. Shown only: the person sends it from Outlook and saves it."""
+    qa_user(x_user)
+    c = run(service.get, complaint_id)
+    try:
+        t = templates.get(data.template)
+    except TemplateError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    audience = t.get("audience", "")
+    if audience not in ("customer", "supplier", "colleague"):
+        raise HTTPException(status_code=400, detail=f"'{t['name']}' is not used here.")
+    cfg = settings.get()
+    customer = master.customer(c.customer_id) if c.customer_id else None
+    supplier = master.supplier(c.supplier_id) if c.supplier_id else None
+    sales = (customer or {}).get("sales_person_email", "")
+    if audience == "customer":
+        name, to, cc = c.contact_name or c.customer_name or "[Contact Name]", c.contact_email, previews._copies(cfg, "customer", sales)
+    elif audience == "supplier":
+        name = supplier["name"] if supplier else (c.supplier_name or "[Supplier Name]")
+        to, cc = (supplier or {}).get("email", ""), previews._copies(cfg, "supplier", sales)
+    elif data.colleague and data.colleague != ALL_RESPONSIBLE:
+        mate = master.team_member(data.colleague)
+        if not mate:
+            raise HTTPException(status_code=400, detail="Please choose a colleague.")
+        name, to, cc = mate["name"], mate["email"], ""
+    else:
+        # Everyone responsible for an action in this record, plus the customer's sales person.
+        emails = [a.responsible_email for a in c.actions if a.responsible_email] + ([sales] if sales else [])
+        name, to, cc = "colleagues", "; ".join(dict.fromkeys(emails)), ""
+    values = {**previews.values(c, cfg), "Recipient Name": name}
+    if audience == "supplier":
+        values["Supplier Name"] = name
+    return {"to": to, "cc": cc, "subject": fill(t["subject"], values), "body": fill(t["body"], values),
+            "template": t["name"], "version": t.get("version", 1), "action_id": None}
+
+
+# ---------- attachments (evidence, emails received and sent) ----------
+def _att(fn, *args):
+    try:
+        return fn(*args)
+    except AttachmentError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+def _may_add_evidence(person: dict, complaint_id: str) -> None:
+    """QA, or a person with an action in this record (to add proof of their own action)."""
+    if can_edit_records(person):
+        return
+    if not any(a.responsible == person["name"] for a in run(service.get, complaint_id).actions):
+        raise HTTPException(status_code=403, detail="Only QA or people with an action in this record can add files.")
+
+
+@app.get("/api/complaints/{complaint_id}/attachments")
+def list_attachments(complaint_id: str) -> dict:
+    run(service.get, complaint_id)
+    return {"kinds": ATTACHMENT_KINDS, "items": _att(attachments.all, complaint_id)}
+
+
+@app.post("/api/complaints/{complaint_id}/attachments", status_code=201)
+async def upload_attachments(complaint_id: str, files: list[UploadFile] = File(...), kind: str = "",
+                             description: str = "", x_user: Optional[str] = Header(None)) -> list[dict]:
+    """Add one or more files. Emails (.msg/.eml) also add their own attachments."""
+    person = signed_in(x_user)
+    _may_add_evidence(person, complaint_id)
+    data = [(f.filename or "file", await f.read()) for f in files]
+    added = _att(attachments.add_files, complaint_id, data, person["name"], kind, description)
+    if added:
+        service.log(complaint_id, person, "Attachments added",
+                    ", ".join(f"Att. {x['no']} {x['filename']}" for x in added))
+    return added
+
+
+@app.post("/api/complaints/{complaint_id}/attachments/sent-email", status_code=201)
+def archive_sent_email(complaint_id: str, mail: SentEmail, x_user: Optional[str] = Header(None)) -> dict:
+    """An email was sent from Outlook: keep a copy in the record. With action_id, it is also
+    linked to that action as evidence (QA or the person responsible for the action)."""
+    if mail.action_id is None:
+        person = qa_user(x_user)
+        run(service.get, complaint_id)
+    else:
+        person = signed_in(x_user)
+        action = _may_work_on_action(person, run(service.get, complaint_id), mail.action_id)
+    sender = person.get("email") or settings.get().get("qa_mailbox", "")
+    item = _att(attachments.add_sent_email, complaint_id, mail, person["name"], sender)
+    if mail.action_id is not None:
+        run(service.update_action, complaint_id, mail.action_id,
+            ActionUpdate(evidence=[*action.evidence, item["no"]]))
+    service.log(complaint_id, person, "Email sent and archived",
+                f"Att. {item['no']} to {mail.to}: {mail.subject}" + (f" (evidence of action {mail.action_id})" if mail.action_id else ""))
+    return item
+
+
+@app.get("/api/complaints/{complaint_id}/attachments/{no}")
+def get_attachment(complaint_id: str, no: int, download: bool = False):
+    item, path = _att(attachments.get, complaint_id, no)
+    inline = not download and (item["content_type"].startswith(("image/", "audio/", "video/"))
+                               or item["content_type"] in ("application/pdf", "text/plain"))
+    return FileResponse(path, media_type=item["content_type"], filename=item["filename"],
+                        content_disposition_type="inline" if inline else "attachment")
+
+
+@app.get("/api/complaints/{complaint_id}/attachments/{no}/text")
+def attachment_email_text(complaint_id: str, no: int) -> dict:
+    """Show an archived email (.msg/.eml) as text in the app."""
+    item, path = _att(attachments.get, complaint_id, no)
+    mail = run(read_email_file, item["filename"], path.read_bytes())
+    return mail.model_dump()
 
 
 # ---------- email files ----------

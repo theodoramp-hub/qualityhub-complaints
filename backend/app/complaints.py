@@ -16,8 +16,9 @@ from .models import (
     Complaint,
     ComplaintCreate,
     ComplaintUpdate,
+    HistoryEntry,
 )
-from .lists import ACTION_TYPES, CATEGORIES, CAUSES, PREFIXES, REPORT_TYPES, SEVERITIES
+from .lists import ACTION_TYPES, APPROVAL_CHAIN, CATEGORIES, CAUSES, PREFIXES, REPORT_TYPES, SEVERITIES
 from .storage import JsonStore, MasterData
 
 
@@ -82,18 +83,34 @@ class ComplaintService:
 
     # ---------- checks and look-ups from the fake sales/purchases export ----------
     @staticmethod
-    def _check_lists(c: Complaint) -> None:
+    def _check_lists(c: Complaint, before: Optional[Complaint] = None) -> None:
+        """Values must be in the lists. A value an administrator later removed from a list
+        is still accepted on an old record if it did not change."""
         for label, value, allowed in [
             ("Report type", c.report_type, REPORT_TYPES),
             ("Category", c.category, CATEGORIES),
             ("Severity", c.severity, SEVERITIES),
             ("Cause", c.cause, CAUSES),
         ]:
-            if value not in allowed:
+            old = getattr(before, {"Report type": "report_type", "Category": "category", "Severity": "severity",
+                                   "Cause": "cause"}[label], None) if before else None
+            if value not in allowed and value != old:
                 raise RuleError(f"{label} '{value}' is not in the list: {', '.join(allowed)}.")
 
-    def _fill_from_master(self, c: Complaint) -> None:
-        self._check_lists(c)
+    @staticmethod
+    def _sector(customer: Optional[dict], product: Optional[dict]) -> str:
+        """Market sector: the customer's sector (SAP BP Properties). If the customer has
+        several, the one that matches the product's group; else the first. No customer
+        sectors: the product's group."""
+        product_sector = product["sector"] if product else ""
+        sectors = (customer or {}).get("sectors") or []
+        if not sectors:
+            return product_sector
+        match = next((s for s in sectors if s.lower() == product_sector.lower()), None)
+        return match or sectors[0]
+
+    def _fill_from_master(self, c: Complaint, before: Optional[Complaint] = None) -> None:
+        self._check_lists(c, before)
         if c.report_type == "Customer complaint" and not c.customer_id:
             raise RuleError("A customer complaint needs a customer.")
         customer = self.master.customer(c.customer_id) if c.customer_id else None
@@ -106,7 +123,7 @@ class ComplaintService:
 
         product = self.master.product(c.product_code) if c.product_code else None
         c.product_name = product["name"] if product else ""
-        c.sector = product["sector"] if product else ""
+        c.sector = self._sector(customer, product)
 
         # The batch tells us the purchase (supplier + supplier PO).
         purchase = self.master.purchase_for_batch(c.batch_number) if c.batch_number else None
@@ -131,10 +148,11 @@ class ComplaintService:
         return f"{prefix}{max(numbers, default=0) + 1:04d}"
 
     # ---------- changing ----------
-    def create(self, data: ComplaintCreate) -> Complaint:
+    def create(self, data: ComplaintCreate, approval_roles: Optional[dict] = None) -> Complaint:
         complaints = self._load()
         complaint = Complaint(
-            **data.model_dump(), id=self._next_id(complaints, data.report_type), created_at=datetime.now()
+            **data.model_dump(), id=self._next_id(complaints, data.report_type), created_at=datetime.now(),
+            approval_roles=approval_roles or {},
         )
         self._fill_from_master(complaint)
         complaints.append(complaint)
@@ -144,13 +162,43 @@ class ComplaintService:
     def update(self, complaint_id: str, data: ComplaintUpdate) -> Complaint:
         complaints = self._load()
         complaint = self._find(complaints, complaint_id)
-        if complaint.status == "Closed":
-            raise RuleError("This complaint is closed and cannot be edited.")
+        if complaint.status == "Closed" and set(data.model_dump(exclude_unset=True)) - {"customer_informed_on"}:
+            # E04 last section: the customer is often informed after the closure signatures.
+            raise RuleError("This complaint is closed and cannot be edited (only the date the customer was informed).")
+        before = complaint.model_copy()
         for field, value in data.model_dump(exclude_unset=True).items():
             setattr(complaint, field, value)
-        self._fill_from_master(complaint)
+        self._fill_from_master(complaint, before)
         self._save(complaints)
         return complaint
+
+    def log(self, complaint_id: str, person: dict, event: str, detail: str = "") -> Complaint:
+        """Add a line to the record's audit trail."""
+        complaints = self._load()
+        c = self._find(complaints, complaint_id)
+        c.history.append(HistoryEntry(at=datetime.now(), by=person.get("name", ""), role=person.get("role", ""),
+                                      event=event, detail=detail))
+        self._save(complaints)
+        return c
+
+    def set_approvers(self, complaint_id: str, gate: str, roles: list[str]) -> Complaint:
+        """Choose who signs a gate on this record (e.g. QA Manager and Director are the same person).
+        Allowed only before anyone has signed that gate."""
+        complaints = self._load()
+        c = self._find(complaints, complaint_id)
+        if c.status == "Closed":
+            raise RuleError("This record is closed.")
+        if gate not in ("plan", "closure"):
+            raise RuleError("Gate must be plan or closure.")
+        state = c.gate_state(gate)
+        if state["approved"] or state["signed"]:
+            raise RuleError("Someone has already signed this step. Reject it first to change the approvers.")
+        unknown = [r for r in roles if r not in APPROVAL_CHAIN]
+        if unknown or not roles:
+            raise RuleError(f"Choose at least one of: {', '.join(APPROVAL_CHAIN)}.")
+        c.approval_roles = {**c.approval_roles, gate: [r for r in APPROVAL_CHAIN if r in roles]}
+        self._save(complaints)
+        return c
 
     def approve(self, complaint_id: str, req: ApprovalRequest) -> Complaint:
         """Sign an approval gate: QA Admin, then QA Manager, then Director.
@@ -174,7 +222,7 @@ class ComplaintService:
         if req.decision == "Rejected" and not req.comment.strip():
             raise RuleError("Please write why you reject it.")
 
-        if req.gate == "plan" and not c.actions:
+        if req.gate == "plan" and not [a for a in c.actions if a.status != "Cancelled"]:
             raise RuleError("Add at least one action before approving the plan.")
         if req.gate == "closure" and req.decision == "Approved":
             if not c.gate_state("plan")["approved"]:
@@ -249,6 +297,12 @@ class ComplaintService:
         action = next((a for a in complaint.actions if a.id == action_id), None)
         if not action:
             raise NotFoundError(f"Action {action_id} was not found in {complaint_id}.")
+        if data.completed_on and data.completed_on > date.today():
+            raise RuleError("The completion date cannot be in the future.")
+        if data.status == "Done" and not (data.action_taken or action.action_taken or "").strip():
+            raise RuleError("Please describe what was done before marking the action as done.")
+        if data.status == "Cancelled" and not (data.cancel_reason or "").strip():
+            raise RuleError("Please write why the action is cancelled.")
         for field, value in data.model_dump(exclude_unset=True).items():
             setattr(action, field, value)
         if data.responsible:
@@ -258,6 +312,22 @@ class ComplaintService:
             action.completed_on = date.today()
         if action.status == "Open":
             action.completed_on = None
+            action.cancel_reason = ""
+        self._save(complaints)
+        return complaint
+
+    def remove_action(self, complaint_id: str, action_id: int) -> Complaint:
+        """Delete a proposed action. Only before anyone has signed the action plan;
+        after that the action is cancelled with a reason instead (it stays on the record)."""
+        complaints = self._load()
+        complaint = self._find(complaints, complaint_id)
+        if complaint.status == "Closed":
+            raise RuleError("This complaint is closed and cannot be edited.")
+        if complaint.gate_state("plan")["signed"] or complaint.gate_state("plan")["approved"]:
+            raise RuleError("The action plan is already signed. Cancel the action instead and give a reason.")
+        if not any(a.id == action_id for a in complaint.actions):
+            raise NotFoundError(f"Action {action_id} was not found in {complaint_id}.")
+        complaint.actions = [a for a in complaint.actions if a.id != action_id]
         self._save(complaints)
         return complaint
 

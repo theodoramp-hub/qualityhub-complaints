@@ -13,6 +13,8 @@ export interface Lists {
   departments: string[];
   action_types: string[];
   roles: string[];
+  access_levels: string[];
+  access_help: Record<string, string>;
   approval_chain: string[];
 }
 
@@ -23,9 +25,11 @@ export interface Action {
   responsible: string;
   responsible_email: string;
   due_date: string;
-  status: "Open" | "Done";
+  status: "Open" | "Done" | "Cancelled";
+  cancel_reason?: string;
   completed_on: string | null;
   action_taken: string;
+  evidence: number[];
   is_overdue: boolean;
 }
 
@@ -74,6 +78,7 @@ export interface Complaint {
   closed_on: string | null;
   actions: Action[];
   overdue_actions: number;
+  history?: HistoryEntry[];
 }
 
 /** What the form sends. Values are text; the backend converts dates and yes/no. */
@@ -85,7 +90,7 @@ export interface Customer {
 }
 export interface Product { code: string; name: string; supplier_id: string; unit: string; }
 export interface Supplier { id: string; name: string; country: string; email: string; }
-export interface TeamMember { name: string; title?: string; role: string; department: string; email: string; sectors?: string[]; active?: boolean; }
+export interface TeamMember { name: string; title?: string; role: string; access?: string; department: string; email: string; sectors?: string[]; active?: boolean; }
 
 export interface MasterData {
   customers: Customer[];
@@ -154,6 +159,7 @@ export interface Approval {
 /** Where a gate stands: who signed, who signs next, last rejection. */
 export interface GateState {
   approved: boolean;
+  chain: string[];
   signed: { role: string; name: string; at: string; comment: string }[];
   next_role: string | null;
   last_rejection: { name: string; comment: string; at: string } | null;
@@ -180,7 +186,7 @@ export interface EmailPreview { kind: string; template?: string; to: string; cc:
 
 export interface TemplateVersion { version: number; subject: string; body: string; updated_by: string; updated_at: string; }
 export interface EmailTemplate extends TemplateVersion {
-  key: string; name: string; when: string; to: string; history: TemplateVersion[];
+  key: string; name: string; when: string; to: string; audience?: string; history: TemplateVersion[];
 }
 export interface TemplateList { templates: EmailTemplate[]; placeholders: Record<string, string>; }
 
@@ -195,12 +201,24 @@ export interface Settings {
   ai_enabled: boolean;
   email_signature: string;
   data_source?: string;
+  customer_cc_sales_person: boolean;
+  customer_cc_directors: boolean;
+  customer_cc_qa_mailbox: boolean;
+  customer_cc_extra: string;
+  approval_plan_roles: string[];
+  approval_closure_roles: string[];
+  supplier_cc_sales_person: boolean;
+  supplier_cc_directors: boolean;
+  supplier_cc_qa_mailbox: boolean;
+  supplier_cc_extra: string;
 }
 
 export interface ControlledDocument {
   number: string; kind: string; title: string; version: string; issue_date: string;
   author: string; reviewer: string; approver: string; status: string;
-  history: { version: string; date: string; change: string }[];
+  /** "uploaded" (real PDF on this PC), "sample" (fake demo PDF) or "" (none). */
+  pdf?: string;
+  history: { version: string; date: string; change: string; pdf?: string }[];
 }
 
 export interface InboxMail { id: string; from: string; subject: string; received: string; body: string; record_id: string; }
@@ -213,3 +231,34 @@ export interface MasterSummary {
   source: string; loaded_at: string; customers: number; products: number; batches: number;
   suppliers: number; sales_lines: number; purchase_lines: number; documents: number;
 }
+
+export interface Attachment {
+  no: number; filename: string; content_type: string; kind: string; description: string; size: number;
+  parent: number | null; uploaded_by: string; uploaded_at: string;
+}
+export interface AttachmentList { kinds: string[]; items: Attachment[]; }
+
+/** A drop-down list the administrator can edit (Settings page). */
+export interface EditableList {
+  label: string;
+  values: string[];
+  default: string[];
+  locked: string[];
+  from_sap: boolean;
+}
+export type EditableLists = Record<string, EditableList>;
+
+/** A draft email that carries out one corrective action (never sent by the app). */
+export interface ActionEmailDraft {
+  to: string;
+  cc: string;
+  subject: string;
+  body: string;
+  template: string;
+  version: number;
+  action_id: number | null;
+}
+
+/** One line of a record's audit trail. */
+export interface HistoryEntry { at: string; by: string; role: string; event: string; detail: string; }
+export interface AuditRow extends HistoryEntry { record: string; record_type: string; }

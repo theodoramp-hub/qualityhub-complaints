@@ -15,6 +15,16 @@ from .lists import APPROVAL_CHAIN
 Status = Literal["Open", "In progress", "Closed"]
 
 
+class HistoryEntry(BaseModel):
+    """One line of the record's audit trail: who did what, and when. Never edited or deleted."""
+
+    at: datetime
+    by: str
+    role: str = ""
+    event: str
+    detail: str = ""
+
+
 class Approval(BaseModel):
     """One signature at an approval gate (plan or closure)."""
 
@@ -40,9 +50,11 @@ class Action(BaseModel):
     responsible: str
     responsible_email: str = ""
     due_date: date
-    status: Literal["Open", "Done"] = "Open"
+    status: Literal["Open", "Done", "Cancelled"] = "Open"
     completed_on: Optional[date] = None
+    cancel_reason: str = ""  # why an approved action was cancelled (it stays on the record)
     action_taken: str = ""  # what was actually done (filled when closing the action)
+    evidence: list[int] = []  # attachment numbers that prove it ("see Attachment 3")
 
     @computed_field
     @property
@@ -62,8 +74,11 @@ class ActionUpdate(BaseModel):
     description: Optional[str] = None
     responsible: Optional[str] = None
     due_date: Optional[date] = None
-    status: Optional[Literal["Open", "Done"]] = None
+    status: Optional[Literal["Open", "Done", "Cancelled"]] = None
+    cancel_reason: Optional[str] = None
     action_taken: Optional[str] = None
+    completed_on: Optional[date] = None
+    evidence: Optional[list[int]] = None
 
 
 class ComplaintBase(BaseModel):
@@ -144,6 +159,13 @@ class Complaint(ComplaintBase):
     approved_by: str = ""
     actions: list[Action] = []
     approvals: list[Approval] = []
+    # Who signs each gate on this record, in order (subset of the approval chain). Empty = all.
+    approval_roles: dict[str, list[str]] = {}
+    history: list[HistoryEntry] = []  # audit trail (ISO 9001 7.5.3: who changed what, when)
+
+    def chain(self, gate: str) -> list[str]:
+        roles = [r for r in APPROVAL_CHAIN if r in self.approval_roles.get(gate, [])]
+        return roles or list(APPROVAL_CHAIN)
 
     @computed_field
     @property
@@ -161,11 +183,13 @@ class Complaint(ComplaintBase):
                 signed, last_rejection = [], a
             else:
                 signed.append(a)
-        done = len(signed) >= len(APPROVAL_CHAIN)
+        chain = self.chain(gate)
+        done = len(signed) >= len(chain)
         return {
             "approved": done,
+            "chain": chain,
             "signed": [{"role": a.role, "name": a.name, "at": a.at, "comment": a.comment} for a in signed],
-            "next_role": None if done else APPROVAL_CHAIN[len(signed)],
+            "next_role": None if done else chain[len(signed)],
             "last_rejection": (
                 {"name": last_rejection.name, "comment": last_rejection.comment, "at": last_rejection.at}
                 if last_rejection else None

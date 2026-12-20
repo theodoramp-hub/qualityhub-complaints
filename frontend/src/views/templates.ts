@@ -18,18 +18,28 @@ export async function renderTemplates(app: HTMLElement): Promise<void> {
     <div class="tpl-layout">
       <div>${templates.map((t) => card(t, canEdit)).join("")}</div>
       <aside class="panel tpl-help"><h2>Placeholders</h2>
-        <p class="muted small">Click one to copy it, then paste it into the text.</p>
+        <p class="muted small">${canEdit ? "Drag one into the subject or text, or click the text where you want it and then click the placeholder." : "These are replaced with the record's data."}</p>
         ${Object.entries(placeholders).map(([k, v]) =>
-          `<button type="button" class="ph" data-ph="[${esc(k)}]" title="${esc(v)}">[${esc(k)}]</button>`).join("")}
+          `<button type="button" class="ph" draggable="true" data-ph="[${esc(k)}]" title="${esc(v)}">[${esc(k)}]</button>`).join("")}
       </aside>
     </div>`;
 
-  app.querySelectorAll<HTMLButtonElement>(".ph").forEach((b) =>
-    b.addEventListener("click", async () => {
-      await navigator.clipboard?.writeText(b.dataset.ph!).catch(() => undefined);
-      toast(`${b.dataset.ph} copied`);
-    }),
+  // Placeholders: drag into a field (the browser drops the text where the mouse is),
+  // or click to insert at the cursor of the field used last.
+  let lastField: HTMLInputElement | HTMLTextAreaElement | null = null;
+  app.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("form.tpl input, form.tpl textarea").forEach((f) =>
+    f.addEventListener("focus", () => (lastField = f)),
   );
+  app.querySelectorAll<HTMLButtonElement>(".ph").forEach((b) => {
+    b.addEventListener("dragstart", (e) => e.dataTransfer?.setData("text/plain", b.dataset.ph!));
+    b.addEventListener("click", () => {
+      const f = lastField;
+      if (!f || f.readOnly) { toast("Click in the subject or text first, where the placeholder should go."); return; }
+      const at = f.selectionStart ?? f.value.length;
+      f.setRangeText(b.dataset.ph!, at, f.selectionEnd ?? at, "end");
+      f.focus();
+    });
+  });
   app.querySelectorAll<HTMLFormElement>("form.tpl").forEach((form) => {
     const key = form.dataset.key!;
     form.addEventListener("submit", async (e) => {

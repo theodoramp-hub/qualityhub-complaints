@@ -1,9 +1,9 @@
 // All calls to the backend live here. Each function uses async/await + fetch.
 import { currentUser } from "./session";
 import type {
-  Action, Complaint, ComplaintInput, EmailPreview, EmailText, ExtractResult, Lists, MasterData, Sale,
+  Action, ActionEmailDraft, AuditRow, Complaint, EditableLists, ComplaintInput, EmailPreview, EmailText, ExtractResult, Lists, MasterData, Sale,
   SampleEmail, Similar, Stats, Suggestion, TeamMember, Settings, ControlledDocument, InboxMail,
-  RegisterData, MasterSummary, EmailTemplate, TemplateList,
+  RegisterData, MasterSummary, EmailTemplate, TemplateList, Attachment, AttachmentList,
 } from "./types";
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
@@ -43,6 +43,9 @@ export const api = {
     request<Complaint>("/api/complaints", { method: "POST", body: json(data) }),
   updateComplaint: (id: string, data: ComplaintInput) =>
     request<Complaint>(`/api/complaints/${id}`, { method: "PATCH", body: json(data) }),
+  audit: () => request<AuditRow[]>("/api/audit"),
+  setApprovers: (id: string, gate: "plan" | "closure", roles: string[]) =>
+    request<Complaint>(`/api/complaints/${id}/approvers`, { method: "PUT", body: json({ gate, roles }) }),
   approve: (id: string, gate: "plan" | "closure", user: string, decision: "Approved" | "Rejected", comment = "") =>
     request<Complaint>(`/api/complaints/${id}/approve`, {
       method: "POST",
@@ -53,6 +56,8 @@ export const api = {
   emailPreviews: (id: string) => request<EmailPreview[]>(`/api/complaints/${id}/emails`),
   suggest: (id: string) => request<Suggestion>(`/api/complaints/${id}/ai-suggest`, { method: "POST" }),
 
+  removeAction: (id: string, actionId: number) =>
+    request<Complaint>(`/api/complaints/${id}/actions/${actionId}`, { method: "DELETE" }),
   addAction: (id: string, data: Pick<Action, "type" | "description" | "responsible" | "due_date">) =>
     request<Complaint>(`/api/complaints/${id}/actions`, { method: "POST", body: json(data) }),
   updateAction: (id: string, actionId: number, data: Partial<Action>) =>
@@ -69,10 +74,40 @@ export const api = {
   saveTemplate: (key: string, data: { subject: string; body: string }) =>
     request<EmailTemplate>(`/api/templates/${key}`, { method: "PUT", body: json(data) }),
   resetTemplate: (key: string) => request<EmailTemplate>(`/api/templates/${key}/reset`, { method: "POST" }),
+  editableLists: () => request<EditableLists>("/api/settings/lists"),
+  saveEditableLists: (data: Record<string, string[]>) =>
+    request<EditableLists>("/api/settings/lists", { method: "PUT", body: json(data) }),
   saveSettings: (data: Settings) => request<Settings>("/api/settings", { method: "PUT", body: json(data) }),
   documents: () => request<ControlledDocument[]>("/api/documents"),
   saveDocument: (data: Record<string, string>) =>
     request<ControlledDocument>("/api/documents", { method: "POST", body: json(data) }),
+  attachments: (id: string) => request<AttachmentList>(`/api/complaints/${id}/attachments`),
+  uploadAttachments: (id: string, files: File[], kind = "", description = "") => {
+    const body = new FormData();
+    files.forEach((f) => body.append("files", f));
+    const q = new URLSearchParams({ kind, description });
+    return request<Attachment[]>(`/api/complaints/${id}/attachments?${q}`, { method: "POST", body });
+  },
+  recordEmailDraft: (id: string, template: string, colleague = "") =>
+    request<ActionEmailDraft>(`/api/complaints/${id}/email-draft`, { method: "POST", body: json({ template, colleague }) }),
+  actionEmailDraft: (id: string, actionId: number, template: string, colleague = "") =>
+    request<ActionEmailDraft>(`/api/complaints/${id}/actions/${actionId}/email-draft`, {
+      method: "POST", body: json({ template, colleague }),
+    }),
+  archiveSentEmail: (id: string, mail: { to: string; cc: string; subject: string; body: string; action_id?: number }) =>
+    request<Attachment>(`/api/complaints/${id}/attachments/sent-email`, { method: "POST", body: json(mail) }),
+  attachmentText: (id: string, no: number) => request<EmailText>(`/api/complaints/${id}/attachments/${no}/text`),
+  uploadDocumentPdf: (number: string, version: string, file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request<ControlledDocument>(`/api/documents/${number}/pdf?version=${encodeURIComponent(version)}`, { method: "POST", body });
+  },
+  importSap: (files: File[]) => {
+    const body = new FormData();
+    files.forEach((f) => body.append("files", f));
+    return request<{ counts: Record<string, number>; warnings: string[] }>("/api/master/import", { method: "POST", body });
+  },
+  resetSap: () => request<MasterSummary>("/api/master/import", { method: "DELETE" }),
   masterSummary: () => request<MasterSummary>("/api/master/summary"),
   masterTable: (name: string) => request<Record<string, unknown>[]>(`/api/master/table/${name}`),
   register: () => request<RegisterData>("/api/register"),

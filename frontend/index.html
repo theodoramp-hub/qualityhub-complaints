@@ -6,22 +6,10 @@
     <title>QualityHub Complaints</title>
   </head>
   <body>
-    <header class="topbar">
-      <a href="#/" class="brand">QualityHub <span>Complaints</span></a>
-      <nav id="nav" class="hidden">
-        <a href="#/">Dashboard</a>
-        <a href="#/inbox">QA inbox</a>
-        <a href="#/register">Register</a>
-        <a href="#/procedure">Procedure</a>
-        <a href="#/master-data">Master data</a>
-        <a href="#/templates">Templates</a>
-        <a href="#/users">Users</a>
-        <a href="#/settings">Settings</a>
-        <a href="#/new" class="btn">+ New record</a>
-      </nav>
-      <div id="user" class="user"></div>
-    </header>
-    <main id="app"></main>
+    <div class="layout">
+      <aside id="sidebar" class="sidebar hidden"></aside>
+      <main id="app"></main>
+    </div>
     <div id="toast" class="toast hidden"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
