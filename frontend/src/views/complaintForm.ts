@@ -2,6 +2,8 @@
 import { api } from "../api";
 import type { Candidate, Complaint, ComplaintInput, Lists, MasterData, Sale, Similar } from "../types";
 import { esc, formatDate, formData, options, toast, today } from "../ui";
+import { micButton } from "../speech";
+import { PICKED_EMAIL_KEY } from "./inbox";
 
 export async function renderNewComplaint(app: HTMLElement): Promise<void> {
   const [master, lists, samples] = await Promise.all([api.master(), api.lists(), api.sampleEmails()]);
@@ -19,7 +21,14 @@ export async function renderNewComplaint(app: HTMLElement): Promise<void> {
           <option value="">Load a sample email (fake)…</option>
           ${samples.map((s, i) => `<option value="${i}">Sample ${i + 1}: ${esc(s.from)}</option>`).join("")}
         </select>
-        <textarea id="email" rows="14" placeholder="Paste the email text here…"></textarea>
+        <textarea id="email" rows="14" placeholder="Paste the email text here, or dictate what the customer said…"></textarea>
+        <div class="mic-row">
+          <button type="button" id="mic" class="btn btn-light btn-small">🎤 Dictate</button>
+          <select id="mic-lang" class="small-select">
+            <option value="en-GB">English</option><option value="el-GR">Greek</option>
+          </select>
+          <small class="muted">Chrome or Edge. The AI reads Greek and English.</small>
+        </div>
         <button id="read-ai" class="btn">Read email with AI</button>
         <p id="matched" class="muted"></p>
         <div id="candidates"></div>
@@ -33,6 +42,7 @@ export async function renderNewComplaint(app: HTMLElement): Promise<void> {
           ${complaintFields(master, lists)}
           <div id="similar" class="wide"></div>
           <input type="hidden" name="source" value="Manual" />
+          <input type="hidden" name="email_id" value="" />
           <button class="btn wide" type="submit">Save record</button>
         </form>
       </section>
@@ -41,6 +51,17 @@ export async function renderNewComplaint(app: HTMLElement): Promise<void> {
   const form = app.querySelector<HTMLFormElement>("#complaint-form")!;
   const emailBox = app.querySelector<HTMLTextAreaElement>("#email")!;
   const linked = wireLinkedDropdowns(form, master);
+  micButton(emailBox, app.querySelector<HTMLButtonElement>("#mic")!, app.querySelector<HTMLSelectElement>("#mic-lang")!);
+
+  // Coming from the QA inbox: put that email in the box and remember which message it was.
+  const picked = sessionStorage.getItem(PICKED_EMAIL_KEY);
+  if (picked) {
+    sessionStorage.removeItem(PICKED_EMAIL_KEY);
+    const { id, text } = JSON.parse(picked) as { id: string; text: string };
+    emailBox.value = text;
+    (form.elements.namedItem("email_id") as HTMLInputElement).value = id;
+    toast("Email loaded from the QA inbox. Press Read email with AI.");
+  }
 
   app.querySelector<HTMLSelectElement>("#sample")!.addEventListener("change", (e) => {
     const i = (e.target as HTMLSelectElement).value;
@@ -201,6 +222,7 @@ export function complaintFields(master: MasterData, lists: Lists, c: Partial<Com
     ${
       c.id
         ? `<label class="wide">Effectiveness check <textarea name="effectiveness_check" rows="2">${esc(c.effectiveness_check)}</textarea></label>
+           <label>Effectiveness status <select name="effectiveness_status">${options(["Not checked", "Effective", "Not effective"], c.effectiveness_status)}</select></label>
            <label>Customer &amp; responsible persons informed on
              <input type="date" name="customer_informed_on" value="${esc(c.customer_informed_on)}" /></label>
            <label class="wide">Closure notes (needed before closure approval)

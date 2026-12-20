@@ -12,6 +12,7 @@ export interface Lists {
   causes: string[];
   departments: string[];
   action_types: string[];
+  roles: string[];
   approval_chain: string[];
 }
 
@@ -63,6 +64,8 @@ export interface Complaint {
   return_expected: boolean;
   retained_sample: boolean;
   approvals: Approval[];
+  email_id: string;
+  effectiveness_status: "Not checked" | "Effective" | "Not effective";
   plan_gate: GateState;
   closure_gate: GateState;
   source: "Manual" | "AI";
@@ -76,10 +79,13 @@ export interface Complaint {
 /** What the form sends. Values are text; the backend converts dates and yes/no. */
 export type ComplaintInput = Record<string, string | boolean | null>;
 
-export interface Customer { id: string; name: string; contact_name: string; email: string; city: string; }
+export interface Customer {
+  id: string; name: string; contact_name: string; email: string; city: string;
+  sales_person?: string; sales_person_email?: string;
+}
 export interface Product { code: string; name: string; supplier_id: string; unit: string; }
 export interface Supplier { id: string; name: string; country: string; email: string; }
-export interface TeamMember { name: string; role: string; department: string; email: string; }
+export interface TeamMember { name: string; title?: string; role: string; department: string; email: string; sectors?: string[]; active?: boolean; }
 
 export interface MasterData {
   customers: Customer[];
@@ -107,6 +113,8 @@ export interface Stats {
   overdue_actions: number;
   by_category: Record<string, number>;
   by_type: Record<string, number>;
+  by_cause: Record<string, number>;
+  by_year: Record<string, Record<string, number>>;
 }
 
 export interface Candidate extends Sale { product_name: string; }
@@ -168,4 +176,40 @@ export interface Similar {
 export interface EmailText { sender: string; to: string; subject: string; date: string; body: string; }
 
 /** An email the app would send (shown only, never sent). */
-export interface EmailPreview { kind: string; to: string; cc: string; subject: string; body: string; }
+export interface EmailPreview { kind: string; template?: string; to: string; cc: string; subject: string; body: string; }
+
+export interface TemplateVersion { version: number; subject: string; body: string; updated_by: string; updated_at: string; }
+export interface EmailTemplate extends TemplateVersion {
+  key: string; name: string; when: string; to: string; history: TemplateVersion[];
+}
+export interface TemplateList { templates: EmailTemplate[]; placeholders: Record<string, string>; }
+
+export interface Settings {
+  company_name: string;
+  qa_mailbox: string;
+  reminder_days_before: number;
+  reminder_on_due_date: boolean;
+  reminder_days_after: number;
+  late_reminder_cc_role: string;
+  target_days: Record<string, number | null>;
+  ai_enabled: boolean;
+  email_signature: string;
+  data_source?: string;
+}
+
+export interface ControlledDocument {
+  number: string; kind: string; title: string; version: string; issue_date: string;
+  author: string; reviewer: string; approver: string; status: string;
+  history: { version: string; date: string; change: string }[];
+}
+
+export interface InboxMail { id: string; from: string; subject: string; received: string; body: string; record_id: string; }
+
+export interface DocHeader { number: string; title: string; version: string; issue_date: string; }
+
+export interface RegisterData { document: DocHeader; rows: Record<string, string | number | boolean>[]; }
+
+export interface MasterSummary {
+  source: string; loaded_at: string; customers: number; products: number; batches: number;
+  suppliers: number; sales_lines: number; purchase_lines: number; documents: number;
+}

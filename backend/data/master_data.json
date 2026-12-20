@@ -1,4 +1,5 @@
 {
+  "generated_at": "2026-12-20T21:30:12",
   "suppliers": [
     {
       "id": "SUP-001",
@@ -130,7 +131,9 @@
       "contact_name": "Josephine McLean",
       "email": "josephine@customer1.example.com",
       "phone": "+44131 4960681",
-      "city": "Craigside"
+      "city": "Craigside",
+      "sales_person": "Diane Ashton",
+      "sales_person_email": "d.ashton@qualityhub.example.com"
     },
     {
       "id": "CUS-002",
@@ -138,7 +141,9 @@
       "contact_name": "Shannon Harris",
       "email": "shannon@customer2.example.com",
       "phone": "(01632) 960 940",
-      "city": "Juliemouth"
+      "city": "Juliemouth",
+      "sales_person": "Diane Ashton",
+      "sales_person_email": "d.ashton@qualityhub.example.com"
     },
     {
       "id": "CUS-003",
@@ -146,7 +151,9 @@
       "contact_name": "Mary Green",
       "email": "mary@customer3.example.com",
       "phone": "0808 1570976",
-      "city": "Emilyshire"
+      "city": "Emilyshire",
+      "sales_person": "Diane Ashton",
+      "sales_person_email": "d.ashton@qualityhub.example.com"
     },
     {
       "id": "CUS-004",
@@ -154,7 +161,9 @@
       "contact_name": "Catherine Lewis",
       "email": "catherine@customer4.example.com",
       "phone": "(0808)1570081",
-      "city": "Jonesfort"
+      "city": "Jonesfort",
+      "sales_person": "Diane Ashton",
+      "sales_person_email": "d.ashton@qualityhub.example.com"
     },
     {
       "id": "CUS-005",
@@ -162,7 +171,9 @@
       "contact_name": "Bernard Baker",
       "email": "bernard@customer5.example.com",
       "phone": "(029) 2018784",
-      "city": "Daviesport"
+      "city": "Daviesport",
+      "sales_person": "Diane Ashton",
+      "sales_person_email": "d.ashton@qualityhub.example.com"
     },
     {
       "id": "CUS-006",
@@ -170,7 +181,9 @@
       "contact_name": "Lorraine Roberts",
       "email": "lorraine@customer6.example.com",
       "phone": "(0117) 496 0440",
-      "city": "East Abbiemouth"
+      "city": "East Abbiemouth",
+      "sales_person": "Diane Ashton",
+      "sales_person_email": "d.ashton@qualityhub.example.com"
     },
     {
       "id": "CUS-007",
@@ -178,7 +191,9 @@
       "contact_name": "Zoe Bennett",
       "email": "zoe@customer7.example.com",
       "phone": "(0161) 4960787",
-      "city": "Bevanton"
+      "city": "Bevanton",
+      "sales_person": "Diane Ashton",
+      "sales_person_email": "d.ashton@qualityhub.example.com"
     },
     {
       "id": "CUS-008",
@@ -186,7 +201,9 @@
       "contact_name": "Gregory Saunders",
       "email": "gregory@customer8.example.com",
       "phone": "+443069990847",
-      "city": "South Catherine"
+      "city": "South Catherine",
+      "sales_person": "Diane Ashton",
+      "sales_person_email": "d.ashton@qualityhub.example.com"
     },
     {
       "id": "CUS-009",
@@ -194,7 +211,9 @@
       "contact_name": "Philip Brooks",
       "email": "philip@customer9.example.com",
       "phone": "(0909) 879 0627",
-      "city": "North Davidmouth"
+      "city": "North Davidmouth",
+      "sales_person": "Diane Ashton",
+      "sales_person_email": "d.ashton@qualityhub.example.com"
     },
     {
       "id": "CUS-010",
@@ -202,7 +221,9 @@
       "contact_name": "Kimberley Kaur",
       "email": "kimberley@customer10.example.com",
       "phone": "(0118) 496 0190",
-      "city": "Aimeestad"
+      "city": "Aimeestad",
+      "sales_person": "Jason Cooper",
+      "sales_person_email": "j.cooper@qualityhub.example.com"
     },
     {
       "id": "CUS-011",
@@ -210,7 +231,9 @@
       "contact_name": "Dean Burgess",
       "email": "dean@customer11.example.com",
       "phone": "(0161)4960283",
-      "city": "Foxhaven"
+      "city": "Foxhaven",
+      "sales_person": "Diane Ashton",
+      "sales_person_email": "d.ashton@qualityhub.example.com"
     },
     {
       "id": "CUS-012",
@@ -218,7 +241,9 @@
       "contact_name": "Gregory Short",
       "email": "gregory@customer12.example.com",
       "phone": "+4420 7496 0486",
-      "city": "Mannhaven"
+      "city": "Mannhaven",
+      "sales_person": "Diane Ashton",
+      "sales_person_email": "d.ashton@qualityhub.example.com"
     },
     {
       "id": "CUS-013",
@@ -226,7 +251,9 @@
       "contact_name": "Dominic Patel",
       "email": "dominic@customer13.example.com",
       "phone": "0114 4960550",
-      "city": "New Alicemouth"
+      "city": "New Alicemouth",
+      "sales_person": "Diane Ashton",
+      "sales_person_email": "d.ashton@qualityhub.example.com"
     },
     {
       "id": "CUS-014",
@@ -234,7 +261,9 @@
       "contact_name": "Jill Rogers",
       "email": "jill@customer14.example.com",
       "phone": "+44(0)1514960992",
-      "city": "New Maria"
+      "city": "New Maria",
+      "sales_person": "Jason Cooper",
+      "sales_person_email": "j.cooper@qualityhub.example.com"
     },
     {
       "id": "CUS-015",
@@ -242,69 +271,245 @@
       "contact_name": "Russell Williams",
       "email": "russell@customer15.example.com",
       "phone": "01632 960186",
-      "city": "East Eileenburgh"
+      "city": "East Eileenburgh",
+      "sales_person": "Jason Cooper",
+      "sales_person_email": "j.cooper@qualityhub.example.com"
     }
   ],
   "team": [
     {
       "name": "Jordan Brooks",
-      "role": "QA Admin",
-      "department": "Quality",
-      "email": "qa.1@qualityhub.example.com"
+      "title": "Co-Managing Director, Sales & Finance",
+      "role": "Director",
+      "department": "Management",
+      "sectors": [],
+      "email": "j.brooks@qualityhub.example.com",
+      "active": true
     },
     {
       "name": "Anthony Price",
-      "role": "QA Manager",
-      "department": "Quality",
-      "email": "qa.2@qualityhub.example.com"
+      "title": "Co-Managing Director, Purchasing & Operations",
+      "role": "Director",
+      "department": "Management",
+      "sectors": [],
+      "email": "a.price@qualityhub.example.com",
+      "active": true
     },
     {
       "name": "Jemma Barrett",
-      "role": "Director",
-      "department": "Management",
-      "email": "director.3@qualityhub.example.com"
+      "title": "Head of Purchasing, Logistics & Operations",
+      "role": "QA Manager",
+      "department": "Purchasing & Logistics",
+      "sectors": [],
+      "email": "j.barrett@qualityhub.example.com",
+      "active": true
     },
     {
       "name": "Josephine Shaw",
-      "role": "Warehouse Supervisor",
-      "department": "Warehouse",
-      "email": "warehouse.4@qualityhub.example.com"
+      "title": "Purchasing Officer",
+      "role": "Staff",
+      "department": "Purchasing & Logistics",
+      "sectors": [],
+      "email": "j.shaw@qualityhub.example.com",
+      "active": true
     },
     {
       "name": "Callum Berry",
-      "role": "Storekeeper",
-      "department": "Warehouse",
-      "email": "storekeeper.5@qualityhub.example.com"
+      "title": "Inbound Logistics Officer",
+      "role": "Staff",
+      "department": "Purchasing & Logistics",
+      "sectors": [],
+      "email": "c.berry@qualityhub.example.com",
+      "active": true
     },
     {
       "name": "Charlie Thornton",
-      "role": "Logistics Coordinator",
-      "department": "Logistics",
-      "email": "logistics.6@qualityhub.example.com"
+      "title": "Inbound Logistics Officer",
+      "role": "Staff",
+      "department": "Purchasing & Logistics",
+      "sectors": [],
+      "email": "c.thornton@qualityhub.example.com",
+      "active": true
     },
     {
       "name": "Georgia Lawrence",
-      "role": "Driver",
-      "department": "Logistics",
-      "email": "driver.7@qualityhub.example.com"
+      "title": "Customer Service & Outbound Logistics Officer",
+      "role": "Staff",
+      "department": "Customer Service",
+      "sectors": [],
+      "email": "g.lawrence@qualityhub.example.com",
+      "active": true
     },
     {
       "name": "Ashley Walsh",
-      "role": "Sales Representative",
-      "department": "Sales",
-      "email": "sales.8@qualityhub.example.com"
+      "title": "Quality, Safety & Health Officer",
+      "role": "QA Admin",
+      "department": "Quality, Safety & Health",
+      "sectors": [],
+      "email": "a.walsh@qualityhub.example.com",
+      "active": true
     },
     {
       "name": "Christian Black",
-      "role": "Customer Service",
+      "title": "Sales Manager, Plastics",
+      "role": "Department head",
       "department": "Sales",
-      "email": "customer.9@qualityhub.example.com"
+      "sectors": [
+        "Plastics"
+      ],
+      "email": "c.black@qualityhub.example.com",
+      "active": true
     },
     {
       "name": "Diane Ashton",
-      "role": "Purchasing Officer",
-      "department": "Purchasing",
-      "email": "purchasing.10@qualityhub.example.com"
+      "title": "Sales Manager, Food & Pharma",
+      "role": "Department head",
+      "department": "Sales",
+      "sectors": [
+        "Food",
+        "Pharmaceuticals"
+      ],
+      "email": "d.ashton@qualityhub.example.com",
+      "active": true
+    },
+    {
+      "name": "Jason Cooper",
+      "title": "Sales Manager, Detergents, Water & Construction",
+      "role": "Department head",
+      "department": "Sales",
+      "sectors": [
+        "Cosmetics & detergents",
+        "Water treatment",
+        "Paints & construction"
+      ],
+      "email": "j.cooper@qualityhub.example.com",
+      "active": true
+    },
+    {
+      "name": "Christian Ward",
+      "title": "Sales & Marketing Back Office",
+      "role": "Staff",
+      "department": "Sales",
+      "sectors": [],
+      "email": "c.ward@qualityhub.example.com",
+      "active": true
+    },
+    {
+      "name": "Marcus Hall",
+      "title": "Warehouse Manager",
+      "role": "Department head",
+      "department": "Warehouse",
+      "sectors": [],
+      "email": "m.hall@qualityhub.example.com",
+      "active": true
+    },
+    {
+      "name": "Elizabeth Hussain",
+      "title": "Assistant Warehouse Manager",
+      "role": "Staff",
+      "department": "Warehouse",
+      "sectors": [],
+      "email": "e.hussain@qualityhub.example.com",
+      "active": true
+    },
+    {
+      "name": "Edward Rose",
+      "title": "Warehouse Assistant",
+      "role": "Staff",
+      "department": "Warehouse",
+      "sectors": [],
+      "email": "e.rose@qualityhub.example.com",
+      "active": true
+    },
+    {
+      "name": "Hayley Williams",
+      "title": "Warehouse Assistant",
+      "role": "Staff",
+      "department": "Warehouse",
+      "sectors": [],
+      "email": "h.williams@qualityhub.example.com",
+      "active": true
+    },
+    {
+      "name": "Kerry Roberts",
+      "title": "Warehouse Assistant",
+      "role": "Staff",
+      "department": "Warehouse",
+      "sectors": [],
+      "email": "k.roberts@qualityhub.example.com",
+      "active": true
+    },
+    {
+      "name": "Henry Sharp",
+      "title": "Warehouse Assistant",
+      "role": "Staff",
+      "department": "Warehouse",
+      "sectors": [],
+      "email": "h.sharp@qualityhub.example.com",
+      "active": true
+    },
+    {
+      "name": "Allan Barnes",
+      "title": "Warehouse Assistant",
+      "role": "Staff",
+      "department": "Warehouse",
+      "sectors": [],
+      "email": "a.barnes@qualityhub.example.com",
+      "active": true
+    },
+    {
+      "name": "Colin Shaw",
+      "title": "Driver",
+      "role": "Staff",
+      "department": "Drivers",
+      "sectors": [],
+      "email": "c.shaw@qualityhub.example.com",
+      "active": true
+    },
+    {
+      "name": "Leah Butcher",
+      "title": "Driver",
+      "role": "Staff",
+      "department": "Drivers",
+      "sectors": [],
+      "email": "l.butcher@qualityhub.example.com",
+      "active": true
+    },
+    {
+      "name": "Janice Gill",
+      "title": "Driver",
+      "role": "Staff",
+      "department": "Drivers",
+      "sectors": [],
+      "email": "j.gill@qualityhub.example.com",
+      "active": true
+    },
+    {
+      "name": "Vanessa Clayton",
+      "title": "Finance Director",
+      "role": "Department head",
+      "department": "Accounts",
+      "sectors": [],
+      "email": "v.clayton@qualityhub.example.com",
+      "active": true
+    },
+    {
+      "name": "Richard Parsons",
+      "title": "Accounts Assistant",
+      "role": "Staff",
+      "department": "Accounts",
+      "sectors": [],
+      "email": "r.parsons@qualityhub.example.com",
+      "active": true
+    },
+    {
+      "name": "Charles Parsons",
+      "title": "Accounts Assistant",
+      "role": "Staff",
+      "department": "Accounts",
+      "sectors": [],
+      "email": "c.parsons@qualityhub.example.com",
+      "active": true
     }
   ],
   "purchases": [

@@ -12,6 +12,7 @@ from html import unescape
 
 from .models import Complaint, EmailText
 from .storage import MasterData
+from .templates import DEFAULT_TEMPLATES, fill
 
 
 class EmailFileError(Exception):
@@ -63,81 +64,91 @@ def read_email_file(filename: str, content: bytes) -> EmailText:
 class EmailPreviews:
     """Builds the emails the app would send for one record (spec FR-06, FR-07).
 
-    Reminder rule (decided 18 Dec): 7 days before the due date, on the due date,
-    and 5 days after it (that one is copied to the QA Manager).
+    The wording comes from the email templates (templates.py), which the QA Admin or
+    QA Manager can change. Reminder rule (decided 18 Dec): 7 days before the due date,
+    on the due date, and 5 days after it (that one is copied to the QA Manager).
     """
 
-    def __init__(self, master: MasterData):
+    def __init__(self, master: MasterData, settings=None, templates=None):
         self.master = master
+        self.settings = settings  # SettingsService: reminder days, company name
+        self.templates = templates  # TemplateService
 
     def _role_email(self, role: str) -> str:
         person = self.master.team_by_role(role)
         return person["email"] if person else ""
 
+    def _mail(self, key: str, values: dict, kind: str, to: str, cc: str = "") -> dict:
+        t = self.templates.get(key) if self.templates else next(d for d in DEFAULT_TEMPLATES if d["key"] == key)
+        return {"kind": kind, "template": t["name"], "to": to, "cc": cc,
+                "subject": fill(t["subject"], values), "body": fill(t["body"], values)}
+
     def build(self, c: Complaint, today: date | None = None) -> list[dict]:
         today = today or date.today()
-        qa_admin = self.master.team_by_role("QA Admin") or {"name": "QA Admin", "email": ""}
+        cfg = self.settings.get() if self.settings else {}
+        before, after = cfg.get("reminder_days_before", 7), cfg.get("reminder_days_after", 5)
+        on_due = cfg.get("reminder_on_due_date", True)
+        cc_role = cfg.get("late_reminder_cc_role", "QA Manager")
+        qa_admin = self.master.team_by_role("QA Admin") or {"name": "QA Admin"}
+        customer = self.master.customer(c.customer_id) if c.customer_id else None
+        supplier = self.master.supplier(c.supplier_id) if c.supplier_id else None
+        sales_cc = (customer or {}).get("sales_person_email", "")
+        base = {
+            "Complaint Reference": c.id, "Product Name": c.product_name, "Batch Number": c.batch_number,
+            "Customer Name": c.customer_name or c.contact_name, "Contact Name": c.contact_name,
+            "Supplier Name": c.supplier_name, "Supplier Order Number": c.supplier_po,
+            "Our Order Number": c.our_order_number, "Quantity Affected": c.quantity_affected,
+            "Complaint Description": c.description, "Root Cause": c.root_cause or c.cause,
+            "Closure Notes": c.closure_notes, "Sender Name": qa_admin["name"],
+            "Company": cfg.get("company_name", "Demo Chemicals Ltd"),
+            "Actions Taken": "\n".join(f"- {a.action_taken or a.description}" for a in c.actions) or "-",
+        }
         mails: list[dict] = []
-        sign = f"\n\nKind regards,\n{qa_admin['name']}\nQuality Assurance"
-
+        # Customer emails: the person who wrote (contact) + the responsible sales person in copy.
         if c.report_type == "Customer complaint" and c.contact_email:
-            mails.append({
-                "kind": "Acknowledgement to customer",
-                "to": c.contact_email, "cc": "",
-                "subject": f"[{c.id}] We received your complaint",
-                "body": (
-                    f"Dear {c.contact_name or 'customer'},\n\n"
-                    f"Thank you for informing us. Your complaint is registered as {c.id}"
-                    f"{f' for {c.product_name}, batch {c.batch_number}' if c.product_name else ''}.\n"
-                    "We are investigating and will update you as soon as possible." + sign
-                ),
-            })
+            mails.append(self._mail("customer_ack", base, "Acknowledgement to customer", c.contact_email, sales_cc))
+
+        # Approval request: the person whose signature is awaited (plan or closure gate).
+        for gate, title in (("plan", "action plan"), ("closure", "closure")):
+            state = c.gate_state(gate)
+            ready = c.actions if gate == "plan" else (state["signed"] or (c.closure_notes and c.gate_state("plan")["approved"]
+                                                       and all(a.status == "Done" for a in c.actions)))
+            if c.status != "Closed" and not state["approved"] and ready:
+                person = self.master.team_by_role(state["next_role"])
+                if person:
+                    values = {**base, "Approver Name": person["name"], "Approval Step": title,
+                              "Approver Role": state["next_role"]}
+                    mails.append(self._mail("approval_request", values,
+                                            f"Approval request: {title} ({state['next_role']})", person["email"]))
+                break  # one request at a time
+
+        # Supplier: a draft complaint to the supplier when the supplier is (or may be) the cause.
+        # The QA Admin decides whether to send it.
+        maybe_supplier = c.cause.startswith("Supplies") or c.cause in ("", "Not yet determined")
+        if supplier and maybe_supplier and c.status != "Closed":
+            mails.append(self._mail("supplier_complaint", {**base, "Supplier Name": supplier["name"]},
+                                    "Complaint to supplier (QA Admin decides and sends)", supplier.get("email", "")))
 
         for a in c.actions:
-            mails.append({
-                "kind": f"Assignment of action {a.id}",
-                "to": a.responsible_email, "cc": "",
-                "subject": f"[{c.id}] New action for you, due {a.due_date:%d/%m/%Y}",
-                "body": (
-                    f"Dear {a.responsible},\n\nYou are responsible for this {a.type.lower()}:\n"
-                    f"  {a.description}\nDue date: {a.due_date:%d/%m/%Y}\n\n"
-                    f"Record: {c.id} – {c.description}" + sign
-                ),
-            })
+            days_left = (a.due_date - today).days
+            values = {**base, "Action Number": a.id, "Action Type": a.type.lower(),
+                      "Action Description": a.description, "Responsible": a.responsible,
+                      "Due Date": f"{a.due_date:%d/%m/%Y}", "Days Left": days_left, "Days Overdue": -days_left}
+            mails.append(self._mail("action_assignment", values, f"Assignment of action {a.id}", a.responsible_email))
             if a.status == "Done":
                 continue
-            days_left = (a.due_date - today).days
-            reminder = None
-            if days_left == 7:
-                reminder = ("Reminder: 7 days left", "")
-            elif days_left == 0:
-                reminder = ("Reminder: due today", "")
-            elif days_left <= -5:
-                reminder = (f"Overdue by {-days_left} days", self._role_email("QA Manager"))
-            if reminder:
-                mails.append({
-                    "kind": f"{reminder[0]} (action {a.id})",
-                    "to": a.responsible_email, "cc": reminder[1],
-                    "subject": f"[{c.id}] {reminder[0]}: {a.description}",
-                    "body": (
-                        f"Dear {a.responsible},\n\nAction {a.id} of {c.id} is due on "
-                        f"{a.due_date:%d/%m/%Y}:\n  {a.description}\n"
-                        "Please update it in QualityHub." + sign
-                    ),
-                })
+            if days_left == before:
+                mails.append(self._mail("reminder_before", values, f"Reminder: {before} days left (action {a.id})",
+                                        a.responsible_email))
+            elif days_left == 0 and on_due:
+                mails.append(self._mail("reminder_due", values, f"Reminder: due today (action {a.id})",
+                                        a.responsible_email))
+            elif days_left <= -after:
+                mails.append(self._mail("reminder_overdue", values, f"Overdue by {-days_left} days (action {a.id})",
+                                        a.responsible_email, self._role_email(cc_role)))
 
         if c.status == "Closed" and c.report_type == "Customer complaint" and c.contact_email:
-            done = "\n".join(f"  - {a.action_taken or a.description}" for a in c.actions)
-            mails.append({
-                "kind": "Final reply to customer",
-                "to": c.contact_email, "cc": "",
-                "subject": f"[{c.id}] Result of our investigation",
-                "body": (
-                    f"Dear {c.contact_name or 'customer'},\n\nWe completed the investigation of {c.id}.\n\n"
-                    f"Root cause: {c.root_cause or c.cause}\n\nActions taken:\n{done}\n\n"
-                    f"{c.closure_notes}\n\nThank you for your feedback." + sign
-                ),
-            })
+            mails.append(self._mail("customer_final", base, "Final reply to customer", c.contact_email, sales_cc))
         return mails
 
 

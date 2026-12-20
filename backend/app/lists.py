@@ -52,7 +52,12 @@ CAUSES = [
     "Other",
 ]
 
-DEPARTMENTS = ["Quality", "Management", "Warehouse", "Logistics", "Sales", "Purchasing"]
+DEPARTMENTS = [
+    "Quality, Safety & Health", "Management", "Purchasing & Logistics", "Customer Service",
+    "Sales", "Warehouse", "Drivers", "Accounts",
+]
+# App roles: what a person may do. The job title is separate (team member "title").
+ROLES = ["QA Admin", "QA Manager", "Director", "Department head", "Staff"]
 
 
 def all_lists() -> dict:
@@ -65,4 +70,5 @@ def all_lists() -> dict:
         "departments": DEPARTMENTS,
         "action_types": ACTION_TYPES,
         "approval_chain": APPROVAL_CHAIN,
+        "roles": ROLES,
     }

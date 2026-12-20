@@ -1,6 +1,6 @@
 // Dashboard: numbers at the top, filters, and the complaints table.
 import { api } from "../api";
-import { STATUSES, type Complaint } from "../types";
+import { STATUSES, type Complaint, type Stats } from "../types";
 import { badge, esc, formatDate, options } from "../ui";
 
 // Filters are kept in memory so they stay when you come back to the dashboard.
@@ -16,6 +16,7 @@ export async function renderDashboard(app: HTMLElement): Promise<void> {
       <div class="card card-closed"><div class="card-num">${stats.closed}</div><div>Closed</div></div>
       <div class="card card-overdue"><div class="card-num">${stats.overdue_actions}</div><div>Overdue actions</div></div>
     </section>
+    ${summary(stats)}
 
     <form id="filters" class="filters">
       <input name="q" type="search" placeholder="Search number, customer, product, batch, invoice, text…" value="${esc(filters.q)}" />
@@ -80,4 +81,23 @@ function renderRows(app: HTMLElement, complaints: Complaint[]): void {
   tbody.querySelectorAll<HTMLTableRowElement>("tr[data-id]").forEach((row) =>
     row.addEventListener("click", () => (location.hash = `#/complaint/${row.dataset.id}`)),
   );
+}
+
+/** Summary boxes: records per year and type, and the most common causes. */
+function summary(stats: Stats): string {
+  const types = Object.keys(stats.by_type);
+  const max = Math.max(1, ...Object.values(stats.by_cause));
+  return `<section class="two-col summary">
+    <div class="panel"><h2>Records per year</h2>
+      <table class="table small"><thead><tr><th>Year</th>${types.map((t) => `<th>${esc(t)}</th>`).join("")}<th>Total</th></tr></thead>
+      <tbody>${Object.entries(stats.by_year)
+        .map(([y, row]) => `<tr><td>${y}</td>${types.map((t) => `<td>${row[t] ?? 0}</td>`).join("")}
+          <td><strong>${Object.values(row).reduce((a, b) => a + b, 0)}</strong></td></tr>`)
+        .join("")}</tbody></table></div>
+    <div class="panel"><h2>Causes</h2>
+      ${Object.entries(stats.by_cause)
+        .map(([cause, n]) => `<div class="bar-row"><span>${esc(cause)}</span>
+          <div class="bar"><div style="width:${(n / max) * 100}%"></div></div><strong>${n}</strong></div>`)
+        .join("")}</div>
+  </section>`;
 }

@@ -1,0 +1,51 @@
+[
+  {
+    "id": "MSG-001",
+    "from": "philip@customer9.example.com",
+    "subject": "Caked powder in our last delivery",
+    "received": "2026-12-20T16:30:00",
+    "body": "Dear Quality team,\n\nWe received Croscarmellose Sodium (invoice INV-20058). When we opened the bags the powder was caked and full of lumps. About 25 kg is affected and we cannot use it.\nPlease investigate urgently.\n\nKind regards,\nPhilip Brooks\nMiddleton-Chamberlain"
+  },
+  {
+    "id": "MSG-002",
+    "from": "gregory@customer8.example.com",
+    "subject": "Missing CoA",
+    "received": "2026-12-20T11:30:00",
+    "body": "Hello,\n\nThe Certificate of Analysis for batch B796147 was not included with our delivery. Our QC cannot release the material without it.\nCould you send it today?\n\nThanks,\nGregory Saunders\nWilliams Ltd"
+  },
+  {
+    "id": "MSG-003",
+    "from": "dominic@customer13.example.com",
+    "subject": "Leaking drums on arrival",
+    "received": "2026-12-20T06:30:00",
+    "body": "Hi,\n\nRegarding our order CPO-5183: two drums of Lactose Monohydrate were leaking on arrival. Roughly 20 kg lost.\n\nBest,\nDominic Patel\nMcCarthy Inc"
+  },
+  {
+    "id": "MSG-004",
+    "from": "jill@customer14.example.com",
+    "subject": "Strange smell - last delivery",
+    "received": "2026-12-20T01:30:00",
+    "body": "Good morning,\n\nThe talc from your last delivery has a strange smell and a yellow colour. Can someone call me?\n\nJill Rogers\nJohnston-Stephenson"
+  },
+  {
+    "id": "MSG-005",
+    "from": "shannon@customer2.example.com",
+    "subject": "Delivery was late",
+    "received": "2026-12-19T20:30:00",
+    "body": "Dear Sirs,\n\nYour driver arrived 2 hours late yesterday and was rude to our warehouse staff. This is the second time this month.\n\nRegards,\nShannon Harris\nDale-Berry"
+  },
+  {
+    "id": "MSG-006",
+    "from": "m.hall@qualityhub.example.com",
+    "subject": "Forklift hit a rack in store 2",
+    "received": "2026-12-19T15:30:00",
+    "body": "Hi QA,\n\nThis morning a forklift hit the rack in aisle 3 of store 2. No one was hurt. Two pallets were damaged and the rack upright is bent.\nPlease record it.\n\nMarcus Hall\nWarehouse Manager"
+  },
+  {
+    "id": "MSG-007",
+    "from": "news@supplier-news.example.com",
+    "subject": "Our new product catalogue",
+    "received": "2026-12-19T05:30:00",
+    "body": "Dear customer,\n\nDiscover our new catalogue for 2027.\n\nBest regards"
+  }
+]

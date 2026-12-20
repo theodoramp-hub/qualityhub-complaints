@@ -4,6 +4,7 @@ import { currentUser } from "../session";
 import type { Complaint, GateState, Lists, MasterData, Suggestion } from "../types";
 import { badge, esc, formData, formatDate, options, toast, today } from "../ui";
 import { complaintFields, similarHtml, toInput, wireLinkedDropdowns } from "./complaintForm";
+import { stepTracker } from "./procedure";
 
 interface Context {
   app: HTMLElement;
@@ -26,7 +27,7 @@ function teamOptions(master: MasterData, selected = ""): string {
     .map(
       (d) => `<optgroup label="${esc(d)}">${master.team
         .filter((t) => t.department === d)
-        .map((t) => `<option value="${esc(t.name)}" ${t.name === selected ? "selected" : ""}>${esc(t.name)} (${esc(t.role)})</option>`)
+        .map((t) => `<option value="${esc(t.name)}" ${t.name === selected ? "selected" : ""}>${esc(t.name)} – ${esc(t.title ?? t.role)}</option>`)
         .join("")}</optgroup>`,
     )
     .join("");
@@ -52,8 +53,10 @@ function draw(ctx: Context, c: Complaint): void {
     <a href="#/" class="back">← Back to dashboard</a>
     <div class="title-row">
       <h1>${esc(c.id)} ${badge(c.status)} ${badge(c.severity)}</h1>
-      ${closed ? "" : '<button id="edit-btn" class="btn btn-light">Edit</button>'}
+      <div class="btn-row"><a class="btn btn-light" href="#/report/${esc(c.id)}">E04 report</a>
+      ${closed ? "" : '<button id="edit-btn" class="btn btn-light">Edit</button>'}</div>
     </div>
+    ${stepTracker(c)}
 
     <section class="panel" id="details">
       <dl class="details">
@@ -73,7 +76,7 @@ function draw(ctx: Context, c: Complaint): void {
         <dt>Problem</dt><dd>${esc(c.description)}</dd>
         <dt>Possible causes</dt><dd class="pre">${dash(c.possible_causes)}</dd>
         <dt>Root cause</dt><dd>${dash(c.root_cause)}</dd>
-        <dt>Effectiveness check</dt><dd>${dash(c.effectiveness_check)}</dd>
+        <dt>Effectiveness check</dt><dd>${dash(c.effectiveness_check)} · ${esc(c.effectiveness_status)}</dd>
         <dt>Customer informed on</dt><dd>${formatDate(c.customer_informed_on) || "–"}</dd>
         <dt>Closure notes</dt><dd>${dash(c.closure_notes)}</dd>
         ${closed ? `<dt>Closed on</dt><dd>${formatDate(c.closed_on)} · final approval by ${esc(c.approved_by)}</dd>` : ""}
@@ -252,7 +255,7 @@ async function loadExtras(ctx: Context, c: Complaint): Promise<void> {
       emailBox.innerHTML = mails.length
         ? mails
             .map(
-              (m) => `<details class="mail"><summary><strong>${esc(m.kind)}</strong> · to ${esc(m.to)}
+              (m) => `<details class="mail"><summary><strong>${esc(m.kind)}</strong>${m.template ? ` <small class="muted">(template: ${esc(m.template)})</small>` : ""} · to ${esc(m.to)}
                 ${m.cc ? ` · cc ${esc(m.cc)}` : ""}</summary>
                 <pre><strong>Subject: ${esc(m.subject)}</strong>\n\n${esc(m.body)}</pre></details>`,
             )

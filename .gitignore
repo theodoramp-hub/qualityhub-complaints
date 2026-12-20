@@ -20,3 +20,4 @@ backend/data/local/
 .vscode/
 .DS_Store
 Thumbs.db
+backend/data/settings.json

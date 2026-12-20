@@ -1,12 +1,17 @@
 // All calls to the backend live here. Each function uses async/await + fetch.
+import { currentUser } from "./session";
 import type {
   Action, Complaint, ComplaintInput, EmailPreview, EmailText, ExtractResult, Lists, MasterData, Sale,
-  SampleEmail, Similar, Stats, Suggestion,
+  SampleEmail, Similar, Stats, Suggestion, TeamMember, Settings, ControlledDocument, InboxMail,
+  RegisterData, MasterSummary, EmailTemplate, TemplateList,
 } from "./types";
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   // A file upload (FormData) sets its own Content-Type; everything else is JSON.
-  const headers: HeadersInit = options.body instanceof FormData ? {} : { "Content-Type": "application/json" };
+  const headers: Record<string, string> = options.body instanceof FormData ? {} : { "Content-Type": "application/json" };
+  // Demo sign-in: tell the backend who is acting (a real version uses the Microsoft 365 token).
+  const user = currentUser();
+  if (user) headers["X-User"] = user.name;
   const response = await fetch(url, { headers, ...options });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -55,6 +60,23 @@ export const api = {
 
   extract: (email_text: string) =>
     request<ExtractResult>("/api/ai/extract", { method: "POST", body: json({ email_text }) }),
+  users: () => request<TeamMember[]>("/api/users"),
+  addUser: (data: Partial<TeamMember>) => request<TeamMember>("/api/users", { method: "POST", body: json(data) }),
+  updateUser: (email: string, data: Partial<TeamMember>) =>
+    request<TeamMember>(`/api/users/${encodeURIComponent(email)}`, { method: "PATCH", body: json(data) }),
+  settings: () => request<Settings>("/api/settings"),
+  templates: () => request<TemplateList>("/api/templates"),
+  saveTemplate: (key: string, data: { subject: string; body: string }) =>
+    request<EmailTemplate>(`/api/templates/${key}`, { method: "PUT", body: json(data) }),
+  resetTemplate: (key: string) => request<EmailTemplate>(`/api/templates/${key}/reset`, { method: "POST" }),
+  saveSettings: (data: Settings) => request<Settings>("/api/settings", { method: "PUT", body: json(data) }),
+  documents: () => request<ControlledDocument[]>("/api/documents"),
+  saveDocument: (data: Record<string, string>) =>
+    request<ControlledDocument>("/api/documents", { method: "POST", body: json(data) }),
+  masterSummary: () => request<MasterSummary>("/api/master/summary"),
+  masterTable: (name: string) => request<Record<string, unknown>[]>(`/api/master/table/${name}`),
+  register: () => request<RegisterData>("/api/register"),
+  inbox: () => request<InboxMail[]>("/api/inbox"),
   parseEmail: (file: File) => {
     const body = new FormData();
     body.append("file", file);

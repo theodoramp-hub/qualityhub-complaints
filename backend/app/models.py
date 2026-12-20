@@ -91,6 +91,8 @@ class ComplaintBase(BaseModel):
     effectiveness_check: str = ""
     customer_informed_on: Optional[date] = None
     source: Literal["Manual", "AI"] = "Manual"
+    email_id: str = ""  # the QA-inbox message this record came from, if any
+    effectiveness_status: Literal["Not checked", "Effective", "Not effective"] = "Not checked"
 
 
 class ComplaintCreate(ComplaintBase):
@@ -98,6 +100,7 @@ class ComplaintCreate(ComplaintBase):
 
 
 class ComplaintUpdate(BaseModel):
+    effectiveness_status: Optional[Literal["Not checked", "Effective", "Not effective"]] = None
     report_type: Optional[str] = None
     received_date: Optional[date] = None
     occurred_on: Optional[date] = None

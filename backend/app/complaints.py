@@ -265,9 +265,14 @@ class ComplaintService:
         complaints = self._load()
         by_category: dict[str, int] = {}
         by_type: dict[str, int] = {}
+        by_cause: dict[str, int] = {}
+        by_year: dict[str, dict[str, int]] = {}
         for c in complaints:
             by_category[c.category] = by_category.get(c.category, 0) + 1
             by_type[c.report_type] = by_type.get(c.report_type, 0) + 1
+            by_cause[c.cause] = by_cause.get(c.cause, 0) + 1
+            year = by_year.setdefault(str(c.received_date.year), {})
+            year[c.report_type] = year.get(c.report_type, 0) + 1
         return {
             "total": len(complaints),
             "open": sum(c.status == "Open" for c in complaints),
@@ -276,6 +281,8 @@ class ComplaintService:
             "overdue_actions": sum(c.overdue_actions for c in complaints),
             "by_category": by_category,
             "by_type": by_type,
+            "by_cause": dict(sorted(by_cause.items(), key=lambda kv: -kv[1])),
+            "by_year": dict(sorted(by_year.items())),
         }
 
     @staticmethod

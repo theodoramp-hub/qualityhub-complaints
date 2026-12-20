@@ -2,22 +2,22 @@
   {
     "from": "philip@customer9.example.com",
     "subject": "Complaint",
-    "body": "Dear Quality team,\n\nWe received Povidone K30 (invoice INV-20054). When we opened the bags the powder was caked and full of lumps. About 100 kg is affected and we cannot use it.\nPlease investigate urgently.\n\nKind regards,\nPhilip Brooks\nMiddleton-Chamberlain"
+    "body": "Dear Quality team,\n\nWe received Croscarmellose Sodium (invoice INV-20058). When we opened the bags the powder was caked and full of lumps. About 25 kg is affected and we cannot use it.\nPlease investigate urgently.\n\nKind regards,\nPhilip Brooks\nMiddleton-Chamberlain"
   },
   {
-    "from": "lorraine@customer6.example.com",
+    "from": "gregory@customer8.example.com",
     "subject": "Complaint",
-    "body": "Hello,\n\nThe Certificate of Analysis for batch B768695 was not included with our delivery. Our QC cannot release the material without it.\nCould you send it today?\n\nThanks,\nLorraine Roberts\nHarrison, Nelson and Ahmed"
+    "body": "Hello,\n\nThe Certificate of Analysis for batch B796147 was not included with our delivery. Our QC cannot release the material without it.\nCould you send it today?\n\nThanks,\nGregory Saunders\nWilliams Ltd"
   },
   {
     "from": "dominic@customer13.example.com",
     "subject": "Complaint",
-    "body": "Hi,\n\nRegarding our order CPO-5159: two drums of Lactose Monohydrate were leaking on arrival. Roughly 20 kg lost.\n\nBest,\nDominic Patel\nMcCarthy Inc"
+    "body": "Hi,\n\nRegarding our order CPO-5183: two drums of Lactose Monohydrate were leaking on arrival. Roughly 20 kg lost.\n\nBest,\nDominic Patel\nMcCarthy Inc"
   },
   {
-    "from": "josephine@customer1.example.com",
+    "from": "jill@customer14.example.com",
     "subject": "Complaint",
-    "body": "Good morning,\n\nThe microcrystalline from your last delivery has a strange smell and a yellow colour. Can someone call me?\n\nJosephine McLean\nSmith-Robinson"
+    "body": "Good morning,\n\nThe talc from your last delivery has a strange smell and a yellow colour. Can someone call me?\n\nJill Rogers\nJohnston-Stephenson"
   },
   {
     "from": "shannon@customer2.example.com",

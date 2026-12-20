@@ -84,8 +84,15 @@ class EmailExtractor:
             cause = "Not yet determined"
         actions = []
         for a in answer.get("corrective_actions", [])[:5]:
-            department = a.get("department") if a.get("department") in DEPARTMENTS else "Quality"
-            person = next((t for t in self.master.team if t.get("department") == department), None)
+            department = a.get("department") if a.get("department") in DEPARTMENTS else "Quality, Safety & Health"
+            people = [t for t in self.master.team if t.get("department") == department and t.get("active", True)]
+            # Prefer the head of the department; for Sales, the manager of the product's sector.
+            sector = complaint.get("sector", "")
+            person = (
+                next((t for t in people if sector and sector in t.get("sectors", [])), None)
+                or next((t for t in people if t.get("role") in ("Department head", "QA Manager", "QA Admin", "Director")), None)
+                or (people[0] if people else None)
+            )
             actions.append({
                 "description": str(a.get("description", "")).strip(),
                 "department": department,

@@ -6,15 +6,26 @@ that the browser can call. Open http://127.0.0.1:8000/docs to try them.
 
 from typing import Optional
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, Query, UploadFile
+from fastapi.responses import Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from .admin import (
+    DocumentIn, DocumentService, PermissionError_, RuleError_, SettingsIn, SettingsService,
+    UserIn, UserService, UserUpdate, is_admin,
+)
 from .ai import AIError, EmailExtractor
+from .register import register_rows, register_xlsx
 from .complaints import ComplaintService, NotFoundError, RuleError
 from .emails import EmailFileError, EmailPreviews, read_email_file
+from .templates import PLACEHOLDERS, TemplateError, TemplateIn, TemplateService
 from .config import (
     COMPLAINTS_FILE,
+    DOCUMENTS_FILE,
+    INBOX_FILE,
     MASTER_DATA_FILE,
+    SETTINGS_FILE,
+    TEMPLATES_FILE,
     OPENAI_API_KEY,
     OPENAI_MODEL,
     SAMPLE_EMAILS_FILE,
@@ -45,7 +56,11 @@ app.add_middleware(
 master = MasterData(JsonStore(MASTER_DATA_FILE, {}))
 service = ComplaintService(JsonStore(COMPLAINTS_FILE, []), master)
 extractor = EmailExtractor(master, OPENAI_API_KEY, OPENAI_MODEL)
-previews = EmailPreviews(master)
+settings = SettingsService(JsonStore(SETTINGS_FILE, {}))
+documents = DocumentService(JsonStore(DOCUMENTS_FILE, []))
+users = UserService(master)
+templates = TemplateService(JsonStore(TEMPLATES_FILE, []))
+previews = EmailPreviews(master, settings, templates)
 
 
 def run(fn, *args):
@@ -58,8 +73,21 @@ def run(fn, *args):
         raise HTTPException(status_code=400, detail=str(e))
     except AIError as e:
         raise HTTPException(status_code=503, detail=str(e))
-    except EmailFileError as e:
+    except (EmailFileError, RuleError_) as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except PermissionError_ as e:
+        raise HTTPException(status_code=403, detail=str(e))
+
+
+def admin_user(x_user: Optional[str]) -> dict:
+    """The signed-in person (sent by the frontend in the X-User header) must be an administrator.
+
+    Demo only: a real version checks the Microsoft 365 sign-in instead of trusting a header.
+    """
+    person = master.team_member(x_user or "")
+    if not is_admin(person):
+        raise HTTPException(status_code=403, detail="Only administrators (QA Admin, QA Manager, Director) can do this.")
+    return person
 
 
 @app.get("/api/health")
@@ -76,8 +104,128 @@ def get_master_data() -> dict:
         "customers": master.customers,
         "products": master.products,
         "suppliers": master.suppliers,
-        "team": master.team,
+        "team": master.active_team(),
     }
+
+
+@app.get("/api/master/summary")
+def master_summary() -> dict:
+    """Numbers for the Master Data overview cards."""
+    batches = {p["batch_number"] for p in master.purchases}
+    return {
+        "source": settings.get()["data_source"],
+        "loaded_at": master.loaded_at,
+        "customers": len(master.customers),
+        "products": len(master.products),
+        "batches": len(batches),
+        "suppliers": len(master.suppliers),
+        "sales_lines": len(master.sales),
+        "purchase_lines": len(master.purchases),
+        "documents": len(documents.all()),
+    }
+
+
+@app.get("/api/master/table/{name}")
+def master_table(name: str) -> list[dict]:
+    """One master-data table for the Master Data tabs."""
+    tables = {"customers": master.customers, "products": master.products, "suppliers": master.suppliers,
+              "sales": master.sales, "purchases": master.purchases}
+    if name not in tables:
+        raise HTTPException(status_code=404, detail="Unknown table.")
+    return tables[name]
+
+
+# ---------- users, settings, documents ----------
+@app.get("/api/users")
+def list_users() -> list[dict]:
+    """Everyone, active or not (the Users page)."""
+    return master.team
+
+
+@app.post("/api/users", status_code=201)
+def add_user(data: UserIn, x_user: Optional[str] = Header(None)) -> dict:
+    admin_user(x_user)
+    return run(users.add, data)
+
+
+@app.patch("/api/users/{email}")
+def update_user(email: str, data: UserUpdate, x_user: Optional[str] = Header(None)) -> dict:
+    return run(users.update, email, data, admin_user(x_user))
+
+
+@app.get("/api/templates")
+def list_templates() -> dict:
+    """Email templates and the placeholders they can use."""
+    return {"templates": templates.all(), "placeholders": PLACEHOLDERS}
+
+
+def _template_call(fn, *args):
+    try:
+        return fn(*args)
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+    except TemplateError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.put("/api/templates/{key}")
+def save_template(key: str, data: TemplateIn, x_user: Optional[str] = Header(None)) -> dict:
+    """Only the QA Admin or QA Manager. Each save raises the version and keeps the old text."""
+    person = master.team_member(x_user or "") or {}
+    return _template_call(templates.save, key, data, person)
+
+
+@app.post("/api/templates/{key}/reset")
+def reset_template(key: str, x_user: Optional[str] = Header(None)) -> dict:
+    person = master.team_member(x_user or "") or {}
+    return _template_call(templates.reset, key, person)
+
+
+@app.get("/api/settings")
+def get_settings() -> dict:
+    return settings.get()
+
+
+@app.put("/api/settings")
+def save_settings(data: SettingsIn, x_user: Optional[str] = Header(None)) -> dict:
+    admin_user(x_user)
+    return run(settings.save, data)
+
+
+@app.get("/api/documents")
+def list_documents() -> list[dict]:
+    """Controlled documents: procedures, forms, registers, with versions."""
+    return documents.all()
+
+
+@app.post("/api/documents")
+def save_document(data: DocumentIn, x_user: Optional[str] = Header(None)) -> dict:
+    admin_user(x_user)
+    return run(documents.save, data)
+
+
+@app.get("/api/inbox")
+def inbox() -> list[dict]:
+    """The QA mailbox. Demo: fake emails. Later: Microsoft Graph when .env has the M365 settings."""
+    mails = JsonStore(INBOX_FILE, []).load()
+    used = {c.email_id: c.id for c in service.find_all() if c.email_id}
+    return [{**m, "record_id": used.get(m["id"], "")} for m in sorted(mails, key=lambda m: m["received"], reverse=True)]
+
+
+# ---------- register (like the Excel register) ----------
+@app.get("/api/register")
+def get_register() -> dict:
+    return {"document": documents.header("A05"), "rows": register_rows(service.find_all())}
+
+
+@app.get("/api/register.xlsx")
+def get_register_xlsx() -> Response:
+    data = register_xlsx(service.find_all(), documents.header("A05"), settings.get()["company_name"])
+    return Response(
+        content=data,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="corrective-action-register.xlsx"'},
+    )
 
 
 @app.get("/api/lists")

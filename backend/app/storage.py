@@ -38,13 +38,24 @@ class MasterData:
     """Customers, products, suppliers, team, sales and purchases (all fake)."""
 
     def __init__(self, store: JsonStore):
+        self.store = store
         data = store.load()
+        self.loaded_at: str = data.get("generated_at", "")
         self.customers: list[dict] = data.get("customers", [])
         self.products: list[dict] = data.get("products", [])
         self.suppliers: list[dict] = data.get("suppliers", [])
         self.team: list[dict] = data.get("team", [])
         self.sales: list[dict] = data.get("sales", [])
         self.purchases: list[dict] = data.get("purchases", [])
+
+    def save_team(self) -> None:
+        """Write the team (Users page changes) back to the master data file."""
+        data = self.store.load()
+        data["team"] = self.team
+        self.store.save(data)
+
+    def active_team(self) -> list[dict]:
+        return [t for t in self.team if t.get("active", True)]
 
     @staticmethod
     def _find(items: list[dict], key: str, value: str) -> Optional[dict]:
@@ -60,10 +71,11 @@ class MasterData:
         return self._find(self.suppliers, "id", supplier_id)
 
     def team_member(self, name: str) -> Optional[dict]:
-        return self._find(self.team, "name", name)
+        """An ACTIVE team member by name (inactive people cannot act or sign)."""
+        return self._find(self.active_team(), "name", name)
 
     def team_by_role(self, role: str) -> Optional[dict]:
-        return self._find(self.team, "role", role)
+        return self._find(self.active_team(), "role", role)
 
     def purchase_for_batch(self, batch: str) -> Optional[dict]:
         """A batch number tells us which purchase (supplier PO) it came from."""
