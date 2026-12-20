@@ -9,19 +9,40 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, computed_field
 
-Category = Literal["Quality", "Packaging", "Delivery", "Documentation", "Other"]
-Severity = Literal["Incident", "Deviation", "Critical deviation"]
+from .lists import APPROVAL_CHAIN
+
+# Drop-down values are checked against app/lists.py by the ComplaintService.
 Status = Literal["Open", "In progress", "Closed"]
+
+
+class Approval(BaseModel):
+    """One signature at an approval gate (plan or closure)."""
+
+    gate: Literal["plan", "closure"]
+    role: str
+    name: str
+    decision: Literal["Approved", "Rejected"]
+    comment: str = ""
+    at: datetime
+
+
+class ApprovalRequest(BaseModel):
+    gate: Literal["plan", "closure"]
+    user: str  # name of the signed-in (demo) user
+    decision: Literal["Approved", "Rejected"]
+    comment: str = ""
 
 
 class Action(BaseModel):
     id: int
+    type: str = "Corrective action"
     description: str
     responsible: str
     responsible_email: str = ""
     due_date: date
     status: Literal["Open", "Done"] = "Open"
     completed_on: Optional[date] = None
+    action_taken: str = ""  # what was actually done (filled when closing the action)
 
     @computed_field
     @property
@@ -30,31 +51,45 @@ class Action(BaseModel):
 
 
 class ActionCreate(BaseModel):
+    type: str = "Corrective action"
     description: str = Field(min_length=3)
     responsible: str = Field(min_length=2)
     due_date: date
 
 
 class ActionUpdate(BaseModel):
+    type: Optional[str] = None
     description: Optional[str] = None
     responsible: Optional[str] = None
     due_date: Optional[date] = None
     status: Optional[Literal["Open", "Done"]] = None
+    action_taken: Optional[str] = None
 
 
 class ComplaintBase(BaseModel):
+    report_type: str = "Customer complaint"
     received_date: date = Field(default_factory=date.today)
-    customer_id: str
+    occurred_on: Optional[date] = None
+    customer_id: str = ""  # required for customer complaints only
     contact_name: str = ""
     contact_email: str = ""
     invoice_number: str = ""
+    customer_po: str = ""
     product_code: str = ""
     batch_number: str = ""
     quantity_affected: str = ""
-    category: Category = "Quality"
-    severity: Severity = "Incident"
+    category: str = "Quality defect"
+    severity: str = "Incident"
+    cause: str = "Not yet determined"
+    human_error: Optional[bool] = None
+    potential_recall: bool = False
+    return_expected: bool = False
+    retained_sample: bool = False
     description: str = Field(min_length=5)
+    possible_causes: str = ""
     root_cause: str = ""
+    effectiveness_check: str = ""
+    customer_informed_on: Optional[date] = None
     source: Literal["Manual", "AI"] = "Manual"
 
 
@@ -63,18 +98,30 @@ class ComplaintCreate(ComplaintBase):
 
 
 class ComplaintUpdate(BaseModel):
+    report_type: Optional[str] = None
     received_date: Optional[date] = None
+    occurred_on: Optional[date] = None
     customer_id: Optional[str] = None
     contact_name: Optional[str] = None
     contact_email: Optional[str] = None
     invoice_number: Optional[str] = None
+    customer_po: Optional[str] = None
     product_code: Optional[str] = None
     batch_number: Optional[str] = None
     quantity_affected: Optional[str] = None
-    category: Optional[Category] = None
-    severity: Optional[Severity] = None
+    category: Optional[str] = None
+    severity: Optional[str] = None
+    cause: Optional[str] = None
+    human_error: Optional[bool] = None
+    potential_recall: Optional[bool] = None
+    return_expected: Optional[bool] = None
+    retained_sample: Optional[bool] = None
+    closure_notes: Optional[str] = None
     description: Optional[str] = None
+    possible_causes: Optional[str] = None
     root_cause: Optional[str] = None
+    effectiveness_check: Optional[str] = None
+    customer_informed_on: Optional[date] = None
     status: Optional[Literal["Open", "In progress"]] = None
 
 
@@ -83,22 +130,65 @@ class Complaint(ComplaintBase):
     created_at: datetime
     customer_name: str = ""
     product_name: str = ""
+    sector: str = ""
     supplier_id: str = ""
     supplier_name: str = ""
+    supplier_po: str = ""
+    our_order_number: str = ""
     status: Status = "Open"
     closure_notes: str = ""
     closed_on: Optional[date] = None
+    approved_by: str = ""
     actions: list[Action] = []
+    approvals: list[Approval] = []
 
     @computed_field
     @property
     def overdue_actions(self) -> int:
         return sum(1 for a in self.actions if a.is_overdue)
 
+    def gate_state(self, gate: str) -> dict:
+        """Who signed this gate (since the last rejection) and who signs next."""
+        signed: list[Approval] = []
+        last_rejection: Optional[Approval] = None
+        for a in self.approvals:
+            if a.gate != gate:
+                continue
+            if a.decision == "Rejected":
+                signed, last_rejection = [], a
+            else:
+                signed.append(a)
+        done = len(signed) >= len(APPROVAL_CHAIN)
+        return {
+            "approved": done,
+            "signed": [{"role": a.role, "name": a.name, "at": a.at, "comment": a.comment} for a in signed],
+            "next_role": None if done else APPROVAL_CHAIN[len(signed)],
+            "last_rejection": (
+                {"name": last_rejection.name, "comment": last_rejection.comment, "at": last_rejection.at}
+                if last_rejection else None
+            ),
+        }
 
-class CloseRequest(BaseModel):
-    closure_notes: str = Field(min_length=5)
+    @computed_field
+    @property
+    def plan_gate(self) -> dict:
+        return self.gate_state("plan")
+
+    @computed_field
+    @property
+    def closure_gate(self) -> dict:
+        return self.gate_state("closure")
 
 
 class ExtractRequest(BaseModel):
     email_text: str = Field(min_length=20)
+
+
+class EmailText(BaseModel):
+    """A dropped email file, turned into text."""
+
+    sender: str = ""
+    to: str = ""
+    subject: str = ""
+    date: str = ""
+    body: str = ""

@@ -41,72 +41,84 @@
     {
       "code": "PRD-1001",
       "name": "Microcrystalline Cellulose PH102",
+      "sector": "Pharmaceuticals",
       "supplier_id": "SUP-001",
       "unit": "kg"
     },
     {
       "code": "PRD-1002",
       "name": "Magnesium Stearate",
+      "sector": "Pharmaceuticals",
       "supplier_id": "SUP-003",
       "unit": "kg"
     },
     {
       "code": "PRD-1003",
       "name": "Lactose Monohydrate",
+      "sector": "Pharmaceuticals",
       "supplier_id": "SUP-005",
       "unit": "kg"
     },
     {
       "code": "PRD-1004",
       "name": "Corn Starch",
+      "sector": "Food",
       "supplier_id": "SUP-005",
       "unit": "kg"
     },
     {
       "code": "PRD-1005",
       "name": "Croscarmellose Sodium",
+      "sector": "Pharmaceuticals",
       "supplier_id": "SUP-006",
       "unit": "kg"
     },
     {
       "code": "PRD-1006",
       "name": "Povidone K30",
+      "sector": "Pharmaceuticals",
       "supplier_id": "SUP-001",
       "unit": "kg"
     },
     {
       "code": "PRD-1007",
       "name": "Talc Powder",
+      "sector": "Cosmetics & detergents",
       "supplier_id": "SUP-002",
       "unit": "kg"
     },
     {
       "code": "PRD-1008",
       "name": "Colloidal Silicon Dioxide",
+      "sector": "Paints & construction",
       "supplier_id": "SUP-005",
       "unit": "kg"
     },
     {
       "code": "PRD-1009",
       "name": "Citric Acid Anhydrous",
+      "sector": "Food",
       "supplier_id": "SUP-005",
       "unit": "kg"
     },
     {
       "code": "PRD-1010",
       "name": "Sodium Bicarbonate",
+      "sector": "Water treatment",
       "supplier_id": "SUP-005",
       "unit": "kg"
     },
     {
       "code": "PRD-1011",
       "name": "Glycerin 99.5%",
+      "sector": "General",
       "supplier_id": "SUP-004",
       "unit": "kg"
     },
     {
       "code": "PRD-1012",
       "name": "Titanium Dioxide",
+      "sector": "Plastics",
       "supplier_id": "SUP-005",
       "unit": "kg"
     }
@@ -114,1119 +126,1549 @@
   "customers": [
     {
       "id": "CUS-001",
-      "name": "Godfrey-Watkins",
-      "contact_name": "Charles Kelly",
-      "email": "charles@customer1.example.com",
+      "name": "Smith-Robinson",
+      "contact_name": "Josephine McLean",
+      "email": "josephine@customer1.example.com",
       "phone": "+44131 4960681",
       "city": "Craigside"
     },
     {
       "id": "CUS-002",
-      "name": "Hawkins Ltd",
-      "contact_name": "Jacob Hussain",
-      "email": "jacob@customer2.example.com",
+      "name": "Dale-Berry",
+      "contact_name": "Shannon Harris",
+      "email": "shannon@customer2.example.com",
       "phone": "(01632) 960 940",
       "city": "Juliemouth"
     },
     {
       "id": "CUS-003",
-      "name": "Morley, Clark and Lowe",
-      "contact_name": "Mrs Suzanne Ball",
-      "email": "mrs@customer3.example.com",
-      "phone": "0306 999 0976",
+      "name": "Naylor, Taylor and Field",
+      "contact_name": "Mary Green",
+      "email": "mary@customer3.example.com",
+      "phone": "0808 1570976",
       "city": "Emilyshire"
     },
     {
       "id": "CUS-004",
       "name": "Allen and Sons",
-      "contact_name": "Douglas Weston",
-      "email": "douglas@customer4.example.com",
+      "contact_name": "Catherine Lewis",
+      "email": "catherine@customer4.example.com",
       "phone": "(0808)1570081",
       "city": "Jonesfort"
     },
     {
       "id": "CUS-005",
-      "name": "Davies-Edwards",
-      "contact_name": "Helen Johnson",
-      "email": "helen@customer5.example.com",
-      "phone": "+44191 4960486",
-      "city": "Lorrainehaven"
+      "name": "Johnson Group",
+      "contact_name": "Bernard Baker",
+      "email": "bernard@customer5.example.com",
+      "phone": "(029) 2018784",
+      "city": "Daviesport"
     },
     {
       "id": "CUS-006",
-      "name": "Harris LLC",
-      "contact_name": "Shane Nelson-Ahmed",
-      "email": "shane@customer6.example.com",
-      "phone": "01134960029",
-      "city": "Robertsfort"
+      "name": "Harrison, Nelson and Ahmed",
+      "contact_name": "Lorraine Roberts",
+      "email": "lorraine@customer6.example.com",
+      "phone": "(0117) 496 0440",
+      "city": "East Abbiemouth"
     },
     {
       "id": "CUS-007",
-      "name": "Lewis-Mason",
-      "contact_name": "Ms Danielle Marshall",
-      "email": "ms@customer7.example.com",
-      "phone": "08081570680",
-      "city": "Elliottmouth"
+      "name": "Woodward-Smith",
+      "contact_name": "Zoe Bennett",
+      "email": "zoe@customer7.example.com",
+      "phone": "(0161) 4960787",
+      "city": "Bevanton"
     },
     {
       "id": "CUS-008",
-      "name": "Smith, Woodward and Akhtar",
-      "contact_name": "Mr Gerald Conway",
-      "email": "mr@customer8.example.com",
-      "phone": "0151 496 0714",
-      "city": "Middletonborough"
+      "name": "Williams Ltd",
+      "contact_name": "Gregory Saunders",
+      "email": "gregory@customer8.example.com",
+      "phone": "+443069990847",
+      "city": "South Catherine"
     },
     {
       "id": "CUS-009",
-      "name": "Savage PLC",
-      "contact_name": "Russell Lane-Bell",
-      "email": "russell@customer9.example.com",
-      "phone": "+44191 4960193",
-      "city": "North Jasmine"
+      "name": "Middleton-Chamberlain",
+      "contact_name": "Philip Brooks",
+      "email": "philip@customer9.example.com",
+      "phone": "(0909) 879 0627",
+      "city": "North Davidmouth"
     },
     {
       "id": "CUS-010",
-      "name": "Reed, Evans and Burgess",
-      "contact_name": "Teresa Andrews",
-      "email": "teresa@customer10.example.com",
-      "phone": "0292018997",
-      "city": "New Francis"
+      "name": "Morrison and Sons",
+      "contact_name": "Kimberley Kaur",
+      "email": "kimberley@customer10.example.com",
+      "phone": "(0118) 496 0190",
+      "city": "Aimeestad"
     },
     {
       "id": "CUS-011",
-      "name": "Hawkins, Lowe and Short",
-      "contact_name": "Billy Clarke",
-      "email": "billy@customer11.example.com",
-      "phone": "(029) 2018 0229",
-      "city": "Kathleenchester"
+      "name": "Jackson, Moran and Giles",
+      "contact_name": "Dean Burgess",
+      "email": "dean@customer11.example.com",
+      "phone": "(0161)4960283",
+      "city": "Foxhaven"
     },
     {
       "id": "CUS-012",
-      "name": "Brown-Whitehouse",
-      "contact_name": "Ms Amber Gough",
-      "email": "ms@customer12.example.com",
-      "phone": "+44(0)9098790105",
-      "city": "Richardtown"
+      "name": "Walsh, Kirk and Gill",
+      "contact_name": "Gregory Short",
+      "email": "gregory@customer12.example.com",
+      "phone": "+4420 7496 0486",
+      "city": "Mannhaven"
     },
     {
       "id": "CUS-013",
-      "name": "Power-Johnston",
-      "contact_name": "Frank Mills",
-      "email": "frank@customer13.example.com",
-      "phone": "+44161 4960799",
-      "city": "East Marie"
+      "name": "McCarthy Inc",
+      "contact_name": "Dominic Patel",
+      "email": "dominic@customer13.example.com",
+      "phone": "0114 4960550",
+      "city": "New Alicemouth"
     },
     {
       "id": "CUS-014",
-      "name": "Hale-Barnes",
-      "contact_name": "Timothy Williams",
-      "email": "timothy@customer14.example.com",
-      "phone": "01632 960186",
-      "city": "East Eileenburgh"
+      "name": "Johnston-Stephenson",
+      "contact_name": "Jill Rogers",
+      "email": "jill@customer14.example.com",
+      "phone": "+44(0)1514960992",
+      "city": "New Maria"
     },
     {
       "id": "CUS-015",
-      "name": "Price Ltd",
-      "contact_name": "Josephine Dunn",
-      "email": "josephine@customer15.example.com",
-      "phone": "0117 496 0702",
-      "city": "Port Georgia"
+      "name": "Hale-Barnes",
+      "contact_name": "Russell Williams",
+      "email": "russell@customer15.example.com",
+      "phone": "01632 960186",
+      "city": "East Eileenburgh"
     }
   ],
   "team": [
     {
-      "name": "Amanda Adams",
+      "name": "Jordan Brooks",
       "role": "QA Admin",
+      "department": "Quality",
       "email": "qa.1@qualityhub.example.com"
     },
     {
-      "name": "Georgina Sharpe",
+      "name": "Anthony Price",
       "role": "QA Manager",
+      "department": "Quality",
       "email": "qa.2@qualityhub.example.com"
     },
     {
-      "name": "Gavin Taylor",
+      "name": "Jemma Barrett",
       "role": "Director",
+      "department": "Management",
       "email": "director.3@qualityhub.example.com"
     },
     {
-      "name": "Miss Lucy Ward",
+      "name": "Josephine Shaw",
       "role": "Warehouse Supervisor",
+      "department": "Warehouse",
       "email": "warehouse.4@qualityhub.example.com"
     },
     {
-      "name": "Kate Stephenson-Porter",
-      "role": "Logistics Coordinator",
-      "email": "logistics.5@qualityhub.example.com"
+      "name": "Callum Berry",
+      "role": "Storekeeper",
+      "department": "Warehouse",
+      "email": "storekeeper.5@qualityhub.example.com"
     },
     {
-      "name": "Miss Joan Williamson",
+      "name": "Charlie Thornton",
+      "role": "Logistics Coordinator",
+      "department": "Logistics",
+      "email": "logistics.6@qualityhub.example.com"
+    },
+    {
+      "name": "Georgia Lawrence",
+      "role": "Driver",
+      "department": "Logistics",
+      "email": "driver.7@qualityhub.example.com"
+    },
+    {
+      "name": "Ashley Walsh",
       "role": "Sales Representative",
-      "email": "sales.6@qualityhub.example.com"
+      "department": "Sales",
+      "email": "sales.8@qualityhub.example.com"
+    },
+    {
+      "name": "Christian Black",
+      "role": "Customer Service",
+      "department": "Sales",
+      "email": "customer.9@qualityhub.example.com"
+    },
+    {
+      "name": "Diane Ashton",
+      "role": "Purchasing Officer",
+      "department": "Purchasing",
+      "email": "purchasing.10@qualityhub.example.com"
     }
   ],
   "purchases": [
     {
       "po_number": "PO-5001",
-      "date": "2026-06-18",
-      "supplier_id": "SUP-005",
-      "product_code": "PRD-1009",
-      "batch_number": "B887507",
-      "quantity_kg": 5000
+      "date": "2026-03-30",
+      "supplier_id": "SUP-001",
+      "product_code": "PRD-1001",
+      "batch_number": "B351589",
+      "quantity_kg": 1000
     },
     {
       "po_number": "PO-5002",
-      "date": "2026-10-21",
-      "supplier_id": "SUP-005",
-      "product_code": "PRD-1004",
-      "batch_number": "B744039",
-      "quantity_kg": 500
-    },
-    {
-      "po_number": "PO-5003",
-      "date": "2026-08-09",
-      "supplier_id": "SUP-003",
-      "product_code": "PRD-1002",
-      "batch_number": "B956436",
-      "quantity_kg": 500
-    },
-    {
-      "po_number": "PO-5004",
-      "date": "2026-10-19",
-      "supplier_id": "SUP-005",
-      "product_code": "PRD-1008",
-      "batch_number": "B954340",
-      "quantity_kg": 5000
-    },
-    {
-      "po_number": "PO-5005",
-      "date": "2026-08-02",
-      "supplier_id": "SUP-004",
-      "product_code": "PRD-1011",
-      "batch_number": "B320436",
-      "quantity_kg": 5000
-    },
-    {
-      "po_number": "PO-5006",
-      "date": "2026-07-24",
-      "supplier_id": "SUP-006",
-      "product_code": "PRD-1005",
-      "batch_number": "B473960",
-      "quantity_kg": 5000
-    },
-    {
-      "po_number": "PO-5007",
-      "date": "2026-06-12",
-      "supplier_id": "SUP-005",
-      "product_code": "PRD-1012",
-      "batch_number": "B768695",
-      "quantity_kg": 500
-    },
-    {
-      "po_number": "PO-5008",
-      "date": "2026-07-26",
-      "supplier_id": "SUP-005",
-      "product_code": "PRD-1012",
-      "batch_number": "B194020",
+      "date": "2026-09-30",
+      "supplier_id": "SUP-001",
+      "product_code": "PRD-1001",
+      "batch_number": "B216115",
       "quantity_kg": 2000
     },
     {
+      "po_number": "PO-5003",
+      "date": "2026-09-21",
+      "supplier_id": "SUP-001",
+      "product_code": "PRD-1001",
+      "batch_number": "B571497",
+      "quantity_kg": 1000
+    },
+    {
+      "po_number": "PO-5004",
+      "date": "2026-03-04",
+      "supplier_id": "SUP-001",
+      "product_code": "PRD-1001",
+      "batch_number": "B812390",
+      "quantity_kg": 2000
+    },
+    {
+      "po_number": "PO-5005",
+      "date": "2026-04-21",
+      "supplier_id": "SUP-003",
+      "product_code": "PRD-1002",
+      "batch_number": "B363730",
+      "quantity_kg": 2000
+    },
+    {
+      "po_number": "PO-5006",
+      "date": "2026-05-12",
+      "supplier_id": "SUP-003",
+      "product_code": "PRD-1002",
+      "batch_number": "B944246",
+      "quantity_kg": 2000
+    },
+    {
+      "po_number": "PO-5007",
+      "date": "2026-02-21",
+      "supplier_id": "SUP-003",
+      "product_code": "PRD-1002",
+      "batch_number": "B768695",
+      "quantity_kg": 1000
+    },
+    {
+      "po_number": "PO-5008",
+      "date": "2026-09-26",
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1003",
+      "batch_number": "B684529",
+      "quantity_kg": 5000
+    },
+    {
       "po_number": "PO-5009",
-      "date": "2026-06-26",
-      "supplier_id": "SUP-006",
-      "product_code": "PRD-1005",
-      "batch_number": "B247732",
+      "date": "2026-06-14",
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1003",
+      "batch_number": "B401572",
       "quantity_kg": 2000
     },
     {
       "po_number": "PO-5010",
-      "date": "2026-07-19",
-      "supplier_id": "SUP-001",
-      "product_code": "PRD-1001",
-      "batch_number": "B481201",
+      "date": "2026-08-30",
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1003",
+      "batch_number": "B776116",
       "quantity_kg": 5000
     },
     {
       "po_number": "PO-5011",
-      "date": "2026-09-28",
-      "supplier_id": "SUP-002",
-      "product_code": "PRD-1007",
-      "batch_number": "B518144",
+      "date": "2026-06-05",
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1003",
+      "batch_number": "B125941",
       "quantity_kg": 5000
     },
     {
       "po_number": "PO-5012",
-      "date": "2026-07-05",
-      "supplier_id": "SUP-003",
-      "product_code": "PRD-1002",
-      "batch_number": "B630955",
-      "quantity_kg": 5000
+      "date": "2026-05-08",
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1004",
+      "batch_number": "B583469",
+      "quantity_kg": 2000
     },
     {
       "po_number": "PO-5013",
-      "date": "2026-06-09",
-      "supplier_id": "SUP-002",
-      "product_code": "PRD-1007",
-      "batch_number": "B371207",
+      "date": "2026-09-25",
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1004",
+      "batch_number": "B518144",
       "quantity_kg": 5000
     },
     {
       "po_number": "PO-5014",
-      "date": "2026-06-21",
+      "date": "2026-01-31",
       "supplier_id": "SUP-005",
-      "product_code": "PRD-1010",
-      "batch_number": "B637866",
-      "quantity_kg": 500
+      "product_code": "PRD-1004",
+      "batch_number": "B622668",
+      "quantity_kg": 1000
     },
     {
       "po_number": "PO-5015",
-      "date": "2026-08-25",
+      "date": "2026-04-07",
       "supplier_id": "SUP-005",
-      "product_code": "PRD-1010",
+      "product_code": "PRD-1004",
+      "batch_number": "B630955",
+      "quantity_kg": 5000
+    },
+    {
+      "po_number": "PO-5016",
+      "date": "2026-04-21",
+      "supplier_id": "SUP-006",
+      "product_code": "PRD-1005",
+      "batch_number": "B650138",
+      "quantity_kg": 2000
+    },
+    {
+      "po_number": "PO-5017",
+      "date": "2026-04-09",
+      "supplier_id": "SUP-006",
+      "product_code": "PRD-1005",
+      "batch_number": "B691396",
+      "quantity_kg": 2000
+    },
+    {
+      "po_number": "PO-5018",
+      "date": "2026-02-21",
+      "supplier_id": "SUP-006",
+      "product_code": "PRD-1005",
+      "batch_number": "B643148",
+      "quantity_kg": 1000
+    },
+    {
+      "po_number": "PO-5019",
+      "date": "2026-07-19",
+      "supplier_id": "SUP-006",
+      "product_code": "PRD-1005",
       "batch_number": "B903027",
       "quantity_kg": 1000
     },
     {
-      "po_number": "PO-5016",
-      "date": "2026-06-10",
+      "po_number": "PO-5020",
+      "date": "2026-02-16",
       "supplier_id": "SUP-001",
-      "product_code": "PRD-1001",
+      "product_code": "PRD-1006",
       "batch_number": "B803052",
-      "quantity_kg": 500
+      "quantity_kg": 1000
     },
     {
-      "po_number": "PO-5017",
-      "date": "2026-07-04",
-      "supplier_id": "SUP-005",
-      "product_code": "PRD-1012",
+      "po_number": "PO-5021",
+      "date": "2026-04-05",
+      "supplier_id": "SUP-001",
+      "product_code": "PRD-1006",
       "batch_number": "B592873",
       "quantity_kg": 1000
     },
     {
-      "po_number": "PO-5018",
-      "date": "2026-08-24",
-      "supplier_id": "SUP-005",
-      "product_code": "PRD-1008",
-      "batch_number": "B990900",
-      "quantity_kg": 500
+      "po_number": "PO-5022",
+      "date": "2026-03-09",
+      "supplier_id": "SUP-001",
+      "product_code": "PRD-1006",
+      "batch_number": "B340047",
+      "quantity_kg": 1000
     },
     {
-      "po_number": "PO-5019",
-      "date": "2026-06-27",
-      "supplier_id": "SUP-004",
-      "product_code": "PRD-1011",
-      "batch_number": "B807058",
+      "po_number": "PO-5023",
+      "date": "2026-03-15",
+      "supplier_id": "SUP-002",
+      "product_code": "PRD-1007",
+      "batch_number": "B849231",
       "quantity_kg": 5000
     },
     {
-      "po_number": "PO-5020",
-      "date": "2026-06-04",
-      "supplier_id": "SUP-005",
-      "product_code": "PRD-1012",
-      "batch_number": "B363199",
-      "quantity_kg": 5000
+      "po_number": "PO-5024",
+      "date": "2026-07-05",
+      "supplier_id": "SUP-002",
+      "product_code": "PRD-1007",
+      "batch_number": "B686988",
+      "quantity_kg": 2000
     },
     {
-      "po_number": "PO-5021",
-      "date": "2026-08-04",
-      "supplier_id": "SUP-004",
-      "product_code": "PRD-1011",
+      "po_number": "PO-5025",
+      "date": "2026-06-06",
+      "supplier_id": "SUP-002",
+      "product_code": "PRD-1007",
       "batch_number": "B674775",
       "quantity_kg": 5000
     },
     {
-      "po_number": "PO-5022",
-      "date": "2026-07-03",
+      "po_number": "PO-5026",
+      "date": "2026-02-27",
       "supplier_id": "SUP-002",
       "product_code": "PRD-1007",
-      "batch_number": "B312369",
+      "batch_number": "B832245",
       "quantity_kg": 2000
     },
     {
-      "po_number": "PO-5023",
-      "date": "2026-10-19",
-      "supplier_id": "SUP-006",
-      "product_code": "PRD-1005",
-      "batch_number": "B134717",
-      "quantity_kg": 1000
-    },
-    {
-      "po_number": "PO-5024",
-      "date": "2026-06-26",
-      "supplier_id": "SUP-004",
-      "product_code": "PRD-1011",
-      "batch_number": "B942580",
-      "quantity_kg": 5000
-    },
-    {
-      "po_number": "PO-5025",
-      "date": "2026-08-31",
-      "supplier_id": "SUP-001",
-      "product_code": "PRD-1006",
-      "batch_number": "B372745",
-      "quantity_kg": 5000
-    },
-    {
-      "po_number": "PO-5026",
-      "date": "2026-06-13",
+      "po_number": "PO-5027",
+      "date": "2026-04-03",
       "supplier_id": "SUP-005",
       "product_code": "PRD-1008",
-      "batch_number": "B903946",
-      "quantity_kg": 5000
-    },
-    {
-      "po_number": "PO-5027",
-      "date": "2026-10-13",
-      "supplier_id": "SUP-002",
-      "product_code": "PRD-1007",
-      "batch_number": "B971789",
+      "batch_number": "B312369",
       "quantity_kg": 2000
     },
     {
       "po_number": "PO-5028",
       "date": "2026-06-26",
-      "supplier_id": "SUP-001",
-      "product_code": "PRD-1006",
-      "batch_number": "B951340",
-      "quantity_kg": 500
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1008",
+      "batch_number": "B109727",
+      "quantity_kg": 1000
     },
     {
       "po_number": "PO-5029",
-      "date": "2026-06-12",
+      "date": "2026-08-26",
       "supplier_id": "SUP-005",
       "product_code": "PRD-1008",
-      "batch_number": "B371404",
+      "batch_number": "B787491",
       "quantity_kg": 5000
     },
     {
       "po_number": "PO-5030",
-      "date": "2026-07-05",
+      "date": "2026-03-21",
       "supplier_id": "SUP-005",
-      "product_code": "PRD-1003",
-      "batch_number": "B983362",
+      "product_code": "PRD-1008",
+      "batch_number": "B942580",
       "quantity_kg": 5000
     },
     {
       "po_number": "PO-5031",
-      "date": "2026-08-14",
-      "supplier_id": "SUP-003",
-      "product_code": "PRD-1002",
-      "batch_number": "B622632",
+      "date": "2026-05-10",
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1009",
+      "batch_number": "B309544",
       "quantity_kg": 2000
     },
     {
       "po_number": "PO-5032",
-      "date": "2026-09-02",
-      "supplier_id": "SUP-003",
-      "product_code": "PRD-1002",
-      "batch_number": "B883864",
+      "date": "2026-03-07",
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1009",
+      "batch_number": "B589324",
       "quantity_kg": 5000
     },
     {
       "po_number": "PO-5033",
-      "date": "2026-06-28",
+      "date": "2026-03-01",
       "supplier_id": "SUP-005",
-      "product_code": "PRD-1003",
-      "batch_number": "B114714",
-      "quantity_kg": 500
-    },
-    {
-      "po_number": "PO-5034",
-      "date": "2026-06-28",
-      "supplier_id": "SUP-001",
-      "product_code": "PRD-1001",
-      "batch_number": "B708845",
-      "quantity_kg": 500
-    },
-    {
-      "po_number": "PO-5035",
-      "date": "2026-09-01",
-      "supplier_id": "SUP-005",
-      "product_code": "PRD-1010",
-      "batch_number": "B359876",
-      "quantity_kg": 500
-    },
-    {
-      "po_number": "PO-5036",
-      "date": "2026-10-10",
-      "supplier_id": "SUP-005",
-      "product_code": "PRD-1010",
-      "batch_number": "B888377",
+      "product_code": "PRD-1009",
+      "batch_number": "B947206",
       "quantity_kg": 2000
     },
     {
+      "po_number": "PO-5034",
+      "date": "2026-01-29",
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1009",
+      "batch_number": "B796147",
+      "quantity_kg": 1000
+    },
+    {
+      "po_number": "PO-5035",
+      "date": "2026-06-01",
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1010",
+      "batch_number": "B579886",
+      "quantity_kg": 1000
+    },
+    {
+      "po_number": "PO-5036",
+      "date": "2026-03-31",
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1010",
+      "batch_number": "B822818",
+      "quantity_kg": 5000
+    },
+    {
       "po_number": "PO-5037",
-      "date": "2026-07-22",
-      "supplier_id": "SUP-004",
-      "product_code": "PRD-1011",
-      "batch_number": "B262278",
-      "quantity_kg": 500
+      "date": "2026-02-20",
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1010",
+      "batch_number": "B371404",
+      "quantity_kg": 2000
     },
     {
       "po_number": "PO-5038",
-      "date": "2026-06-18",
-      "supplier_id": "SUP-001",
-      "product_code": "PRD-1006",
-      "batch_number": "B823262",
-      "quantity_kg": 1000
+      "date": "2026-08-09",
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1010",
+      "batch_number": "B546459",
+      "quantity_kg": 5000
     },
     {
       "po_number": "PO-5039",
-      "date": "2026-08-25",
-      "supplier_id": "SUP-005",
-      "product_code": "PRD-1009",
-      "batch_number": "B595959",
-      "quantity_kg": 1000
+      "date": "2026-10-09",
+      "supplier_id": "SUP-004",
+      "product_code": "PRD-1011",
+      "batch_number": "B780052",
+      "quantity_kg": 2000
     },
     {
       "po_number": "PO-5040",
-      "date": "2026-06-14",
+      "date": "2026-02-28",
+      "supplier_id": "SUP-004",
+      "product_code": "PRD-1011",
+      "batch_number": "B488108",
+      "quantity_kg": 1000
+    },
+    {
+      "po_number": "PO-5041",
+      "date": "2026-08-03",
+      "supplier_id": "SUP-004",
+      "product_code": "PRD-1011",
+      "batch_number": "B883864",
+      "quantity_kg": 2000
+    },
+    {
+      "po_number": "PO-5042",
+      "date": "2026-08-28",
+      "supplier_id": "SUP-004",
+      "product_code": "PRD-1011",
+      "batch_number": "B571224",
+      "quantity_kg": 1000
+    },
+    {
+      "po_number": "PO-5043",
+      "date": "2026-11-10",
       "supplier_id": "SUP-005",
-      "product_code": "PRD-1010",
-      "batch_number": "B404800",
-      "quantity_kg": 500
+      "product_code": "PRD-1012",
+      "batch_number": "B573149",
+      "quantity_kg": 5000
+    },
+    {
+      "po_number": "PO-5044",
+      "date": "2026-02-04",
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1012",
+      "batch_number": "B976981",
+      "quantity_kg": 1000
+    },
+    {
+      "po_number": "PO-5045",
+      "date": "2026-08-01",
+      "supplier_id": "SUP-005",
+      "product_code": "PRD-1012",
+      "batch_number": "B359876",
+      "quantity_kg": 1000
     }
   ],
   "sales": [
     {
-      "invoice_number": "INV-20001",
-      "date": "2026-11-07",
-      "customer_id": "CUS-003",
-      "product_code": "PRD-1007",
-      "batch_number": "B971789",
-      "quantity_kg": 50
-    },
-    {
-      "invoice_number": "INV-20002",
-      "date": "2026-11-30",
-      "customer_id": "CUS-009",
-      "product_code": "PRD-1006",
-      "batch_number": "B823262",
-      "quantity_kg": 200
-    },
-    {
-      "invoice_number": "INV-20003",
-      "date": "2026-10-29",
-      "customer_id": "CUS-003",
-      "product_code": "PRD-1006",
-      "batch_number": "B372745",
-      "quantity_kg": 500
-    },
-    {
-      "invoice_number": "INV-20004",
-      "date": "2026-11-25",
-      "customer_id": "CUS-001",
-      "product_code": "PRD-1007",
-      "batch_number": "B371207",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20005",
-      "date": "2026-10-24",
-      "customer_id": "CUS-002",
-      "product_code": "PRD-1006",
-      "batch_number": "B372745",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20006",
-      "date": "2026-11-08",
-      "customer_id": "CUS-006",
-      "product_code": "PRD-1005",
-      "batch_number": "B134717",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20007",
-      "date": "2026-11-17",
-      "customer_id": "CUS-008",
-      "product_code": "PRD-1004",
-      "batch_number": "B744039",
-      "quantity_kg": 100
-    },
-    {
-      "invoice_number": "INV-20008",
-      "date": "2026-11-21",
-      "customer_id": "CUS-006",
-      "product_code": "PRD-1012",
-      "batch_number": "B363199",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20009",
-      "date": "2026-11-20",
-      "customer_id": "CUS-010",
-      "product_code": "PRD-1002",
-      "batch_number": "B883864",
-      "quantity_kg": 500
-    },
-    {
-      "invoice_number": "INV-20010",
-      "date": "2026-12-10",
-      "customer_id": "CUS-010",
-      "product_code": "PRD-1007",
-      "batch_number": "B518144",
-      "quantity_kg": 500
-    },
-    {
-      "invoice_number": "INV-20011",
-      "date": "2026-11-22",
-      "customer_id": "CUS-010",
-      "product_code": "PRD-1010",
-      "batch_number": "B637866",
-      "quantity_kg": 100
-    },
-    {
-      "invoice_number": "INV-20012",
-      "date": "2026-11-11",
-      "customer_id": "CUS-004",
-      "product_code": "PRD-1003",
-      "batch_number": "B983362",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20013",
-      "date": "2026-11-24",
-      "customer_id": "CUS-001",
-      "product_code": "PRD-1010",
-      "batch_number": "B888377",
-      "quantity_kg": 50
-    },
-    {
-      "invoice_number": "INV-20014",
-      "date": "2026-12-17",
-      "customer_id": "CUS-011",
-      "product_code": "PRD-1002",
-      "batch_number": "B630955",
-      "quantity_kg": 500
-    },
-    {
-      "invoice_number": "INV-20015",
-      "date": "2026-11-21",
-      "customer_id": "CUS-014",
-      "product_code": "PRD-1008",
-      "batch_number": "B954340",
-      "quantity_kg": 50
-    },
-    {
-      "invoice_number": "INV-20016",
-      "date": "2026-11-04",
-      "customer_id": "CUS-011",
-      "product_code": "PRD-1002",
-      "batch_number": "B622632",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20017",
-      "date": "2026-11-08",
-      "customer_id": "CUS-009",
-      "product_code": "PRD-1005",
-      "batch_number": "B247732",
-      "quantity_kg": 50
-    },
-    {
-      "invoice_number": "INV-20018",
-      "date": "2026-10-23",
-      "customer_id": "CUS-003",
-      "product_code": "PRD-1001",
-      "batch_number": "B708845",
-      "quantity_kg": 50
-    },
-    {
-      "invoice_number": "INV-20019",
-      "date": "2026-11-25",
-      "customer_id": "CUS-005",
-      "product_code": "PRD-1002",
-      "batch_number": "B630955",
-      "quantity_kg": 200
-    },
-    {
-      "invoice_number": "INV-20020",
-      "date": "2026-11-23",
-      "customer_id": "CUS-014",
-      "product_code": "PRD-1010",
-      "batch_number": "B359876",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20021",
-      "date": "2026-11-30",
-      "customer_id": "CUS-003",
-      "product_code": "PRD-1006",
-      "batch_number": "B372745",
-      "quantity_kg": 100
-    },
-    {
-      "invoice_number": "INV-20022",
-      "date": "2026-12-03",
-      "customer_id": "CUS-008",
-      "product_code": "PRD-1002",
-      "batch_number": "B630955",
-      "quantity_kg": 200
-    },
-    {
-      "invoice_number": "INV-20023",
-      "date": "2026-12-01",
-      "customer_id": "CUS-008",
-      "product_code": "PRD-1007",
-      "batch_number": "B971789",
-      "quantity_kg": 50
-    },
-    {
-      "invoice_number": "INV-20024",
-      "date": "2026-11-16",
-      "customer_id": "CUS-008",
-      "product_code": "PRD-1011",
-      "batch_number": "B674775",
-      "quantity_kg": 200
-    },
-    {
-      "invoice_number": "INV-20025",
-      "date": "2026-11-16",
-      "customer_id": "CUS-013",
-      "product_code": "PRD-1012",
-      "batch_number": "B194020",
-      "quantity_kg": 500
-    },
-    {
-      "invoice_number": "INV-20026",
-      "date": "2026-10-28",
-      "customer_id": "CUS-002",
-      "product_code": "PRD-1008",
-      "batch_number": "B990900",
-      "quantity_kg": 50
-    },
-    {
-      "invoice_number": "INV-20027",
-      "date": "2026-12-19",
-      "customer_id": "CUS-002",
-      "product_code": "PRD-1010",
-      "batch_number": "B903027",
-      "quantity_kg": 200
-    },
-    {
-      "invoice_number": "INV-20028",
-      "date": "2026-11-23",
-      "customer_id": "CUS-009",
-      "product_code": "PRD-1007",
-      "batch_number": "B312369",
-      "quantity_kg": 50
-    },
-    {
-      "invoice_number": "INV-20029",
-      "date": "2026-11-27",
-      "customer_id": "CUS-014",
-      "product_code": "PRD-1004",
-      "batch_number": "B744039",
-      "quantity_kg": 50
-    },
-    {
-      "invoice_number": "INV-20030",
-      "date": "2026-11-14",
-      "customer_id": "CUS-011",
-      "product_code": "PRD-1005",
-      "batch_number": "B134717",
-      "quantity_kg": 500
-    },
-    {
-      "invoice_number": "INV-20031",
-      "date": "2026-12-06",
-      "customer_id": "CUS-002",
-      "product_code": "PRD-1010",
-      "batch_number": "B359876",
-      "quantity_kg": 500
-    },
-    {
-      "invoice_number": "INV-20032",
-      "date": "2026-11-14",
-      "customer_id": "CUS-013",
-      "product_code": "PRD-1008",
-      "batch_number": "B990900",
-      "quantity_kg": 500
-    },
-    {
-      "invoice_number": "INV-20033",
-      "date": "2026-11-13",
-      "customer_id": "CUS-005",
-      "product_code": "PRD-1010",
-      "batch_number": "B637866",
-      "quantity_kg": 500
-    },
-    {
-      "invoice_number": "INV-20034",
-      "date": "2026-11-07",
-      "customer_id": "CUS-009",
-      "product_code": "PRD-1008",
-      "batch_number": "B990900",
-      "quantity_kg": 50
-    },
-    {
-      "invoice_number": "INV-20035",
-      "date": "2026-10-30",
-      "customer_id": "CUS-005",
-      "product_code": "PRD-1012",
-      "batch_number": "B768695",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20036",
-      "date": "2026-12-09",
-      "customer_id": "CUS-002",
-      "product_code": "PRD-1006",
-      "batch_number": "B951340",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20037",
-      "date": "2026-11-03",
-      "customer_id": "CUS-013",
-      "product_code": "PRD-1005",
-      "batch_number": "B134717",
-      "quantity_kg": 50
-    },
-    {
-      "invoice_number": "INV-20038",
-      "date": "2026-11-17",
-      "customer_id": "CUS-006",
-      "product_code": "PRD-1012",
-      "batch_number": "B768695",
-      "quantity_kg": 100
-    },
-    {
-      "invoice_number": "INV-20039",
-      "date": "2026-10-27",
-      "customer_id": "CUS-002",
-      "product_code": "PRD-1006",
-      "batch_number": "B823262",
-      "quantity_kg": 100
-    },
-    {
-      "invoice_number": "INV-20040",
-      "date": "2026-12-09",
-      "customer_id": "CUS-005",
-      "product_code": "PRD-1011",
-      "batch_number": "B674775",
-      "quantity_kg": 100
-    },
-    {
-      "invoice_number": "INV-20041",
-      "date": "2026-12-19",
-      "customer_id": "CUS-007",
-      "product_code": "PRD-1011",
-      "batch_number": "B320436",
-      "quantity_kg": 100
-    },
-    {
-      "invoice_number": "INV-20042",
-      "date": "2026-12-19",
-      "customer_id": "CUS-001",
-      "product_code": "PRD-1007",
-      "batch_number": "B971789",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20043",
-      "date": "2026-12-18",
-      "customer_id": "CUS-005",
-      "product_code": "PRD-1001",
-      "batch_number": "B803052",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20044",
-      "date": "2026-11-06",
-      "customer_id": "CUS-009",
-      "product_code": "PRD-1012",
-      "batch_number": "B768695",
-      "quantity_kg": 500
-    },
-    {
       "invoice_number": "INV-20045",
-      "date": "2026-11-29",
-      "customer_id": "CUS-013",
+      "order_number": "SO-30045",
+      "customer_po": "CPO-6114",
+      "date": "2026-02-25",
+      "customer_id": "CUS-007",
       "product_code": "PRD-1005",
-      "batch_number": "B134717",
-      "quantity_kg": 200
+      "batch_number": "B643148",
+      "quantity_kg": 50
     },
     {
-      "invoice_number": "INV-20046",
-      "date": "2026-11-09",
-      "customer_id": "CUS-011",
+      "invoice_number": "INV-20085",
+      "order_number": "SO-30085",
+      "customer_po": "CPO-1887",
+      "date": "2026-02-25",
+      "customer_id": "CUS-014",
+      "product_code": "PRD-1005",
+      "batch_number": "B643148",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20074",
+      "order_number": "SO-30074",
+      "customer_po": "CPO-7793",
+      "date": "2026-02-26",
+      "customer_id": "CUS-012",
       "product_code": "PRD-1009",
-      "batch_number": "B595959",
-      "quantity_kg": 500
-    },
-    {
-      "invoice_number": "INV-20047",
-      "date": "2026-11-24",
-      "customer_id": "CUS-006",
-      "product_code": "PRD-1002",
-      "batch_number": "B956436",
-      "quantity_kg": 500
-    },
-    {
-      "invoice_number": "INV-20048",
-      "date": "2026-11-11",
-      "customer_id": "CUS-008",
-      "product_code": "PRD-1010",
-      "batch_number": "B637866",
+      "batch_number": "B796147",
       "quantity_kg": 200
     },
     {
       "invoice_number": "INV-20049",
-      "date": "2026-11-06",
-      "customer_id": "CUS-006",
-      "product_code": "PRD-1012",
-      "batch_number": "B194020",
-      "quantity_kg": 500
+      "order_number": "SO-30049",
+      "customer_po": "CPO-1731",
+      "date": "2026-03-01",
+      "customer_id": "CUS-008",
+      "product_code": "PRD-1005",
+      "batch_number": "B643148",
+      "quantity_kg": 200
     },
     {
-      "invoice_number": "INV-20050",
-      "date": "2026-11-25",
-      "customer_id": "CUS-005",
-      "product_code": "PRD-1012",
-      "batch_number": "B592873",
-      "quantity_kg": 100
-    },
-    {
-      "invoice_number": "INV-20051",
-      "date": "2026-11-02",
-      "customer_id": "CUS-012",
+      "invoice_number": "INV-20008",
+      "order_number": "SO-30008",
+      "customer_po": "CPO-3797",
+      "date": "2026-03-02",
+      "customer_id": "CUS-002",
       "product_code": "PRD-1008",
-      "batch_number": "B954340",
-      "quantity_kg": 200
+      "batch_number": "B109727",
+      "quantity_kg": 500
     },
     {
-      "invoice_number": "INV-20052",
-      "date": "2026-12-01",
-      "customer_id": "CUS-012",
-      "product_code": "PRD-1004",
-      "batch_number": "B744039",
-      "quantity_kg": 100
-    },
-    {
-      "invoice_number": "INV-20053",
-      "date": "2026-11-03",
+      "invoice_number": "INV-20079",
+      "order_number": "SO-30079",
+      "customer_po": "CPO-7832",
+      "date": "2026-03-04",
       "customer_id": "CUS-013",
-      "product_code": "PRD-1011",
-      "batch_number": "B807058",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20054",
-      "date": "2026-10-31",
-      "customer_id": "CUS-007",
-      "product_code": "PRD-1012",
-      "batch_number": "B363199",
-      "quantity_kg": 100
-    },
-    {
-      "invoice_number": "INV-20055",
-      "date": "2026-10-23",
-      "customer_id": "CUS-001",
-      "product_code": "PRD-1006",
-      "batch_number": "B823262",
-      "quantity_kg": 500
-    },
-    {
-      "invoice_number": "INV-20056",
-      "date": "2026-12-07",
-      "customer_id": "CUS-009",
-      "product_code": "PRD-1007",
-      "batch_number": "B312369",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20057",
-      "date": "2026-12-09",
-      "customer_id": "CUS-010",
-      "product_code": "PRD-1012",
-      "batch_number": "B194020",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20058",
-      "date": "2026-12-17",
-      "customer_id": "CUS-003",
-      "product_code": "PRD-1012",
-      "batch_number": "B194020",
-      "quantity_kg": 500
-    },
-    {
-      "invoice_number": "INV-20059",
-      "date": "2026-11-11",
-      "customer_id": "CUS-011",
-      "product_code": "PRD-1005",
-      "batch_number": "B134717",
-      "quantity_kg": 100
-    },
-    {
-      "invoice_number": "INV-20060",
-      "date": "2026-11-22",
-      "customer_id": "CUS-010",
-      "product_code": "PRD-1004",
-      "batch_number": "B744039",
-      "quantity_kg": 50
-    },
-    {
-      "invoice_number": "INV-20061",
-      "date": "2026-11-23",
-      "customer_id": "CUS-007",
-      "product_code": "PRD-1005",
-      "batch_number": "B134717",
-      "quantity_kg": 200
-    },
-    {
-      "invoice_number": "INV-20062",
-      "date": "2026-10-31",
-      "customer_id": "CUS-007",
-      "product_code": "PRD-1001",
-      "batch_number": "B803052",
-      "quantity_kg": 50
-    },
-    {
-      "invoice_number": "INV-20063",
-      "date": "2026-12-08",
-      "customer_id": "CUS-009",
-      "product_code": "PRD-1005",
-      "batch_number": "B247732",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20064",
-      "date": "2026-11-06",
-      "customer_id": "CUS-009",
-      "product_code": "PRD-1010",
-      "batch_number": "B359876",
-      "quantity_kg": 200
-    },
-    {
-      "invoice_number": "INV-20065",
-      "date": "2026-10-30",
-      "customer_id": "CUS-003",
-      "product_code": "PRD-1012",
-      "batch_number": "B592873",
-      "quantity_kg": 50
-    },
-    {
-      "invoice_number": "INV-20066",
-      "date": "2026-12-18",
-      "customer_id": "CUS-005",
-      "product_code": "PRD-1004",
-      "batch_number": "B744039",
-      "quantity_kg": 500
-    },
-    {
-      "invoice_number": "INV-20067",
-      "date": "2026-11-23",
-      "customer_id": "CUS-005",
       "product_code": "PRD-1002",
-      "batch_number": "B622632",
-      "quantity_kg": 100
-    },
-    {
-      "invoice_number": "INV-20068",
-      "date": "2026-11-09",
-      "customer_id": "CUS-010",
-      "product_code": "PRD-1005",
-      "batch_number": "B247732",
+      "batch_number": "B768695",
       "quantity_kg": 25
     },
     {
       "invoice_number": "INV-20069",
-      "date": "2026-11-14",
-      "customer_id": "CUS-001",
+      "order_number": "SO-30069",
+      "customer_po": "CPO-3019",
+      "date": "2026-03-07",
+      "customer_id": "CUS-011",
+      "product_code": "PRD-1006",
+      "batch_number": "B803052",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20068",
+      "order_number": "SO-30068",
+      "customer_po": "CPO-5393",
+      "date": "2026-03-15",
+      "customer_id": "CUS-011",
+      "product_code": "PRD-1006",
+      "batch_number": "B803052",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20097",
+      "order_number": "SO-30097",
+      "customer_po": "CPO-1475",
+      "date": "2026-03-15",
+      "customer_id": "CUS-015",
+      "product_code": "PRD-1003",
+      "batch_number": "B776116",
+      "quantity_kg": 50
+    },
+    {
+      "invoice_number": "INV-20032",
+      "order_number": "SO-30032",
+      "customer_po": "CPO-6611",
+      "date": "2026-03-17",
+      "customer_id": "CUS-006",
       "product_code": "PRD-1002",
-      "batch_number": "B630955",
+      "batch_number": "B768695",
       "quantity_kg": 500
     },
     {
-      "invoice_number": "INV-20070",
-      "date": "2026-11-28",
-      "customer_id": "CUS-011",
-      "product_code": "PRD-1012",
-      "batch_number": "B592873",
+      "invoice_number": "INV-20098",
+      "order_number": "SO-30098",
+      "customer_po": "CPO-2507",
+      "date": "2026-03-17",
+      "customer_id": "CUS-015",
+      "product_code": "PRD-1008",
+      "batch_number": "B942580",
+      "quantity_kg": 200
+    },
+    {
+      "invoice_number": "INV-20048",
+      "order_number": "SO-30048",
+      "customer_po": "CPO-4557",
+      "date": "2026-03-21",
+      "customer_id": "CUS-008",
+      "product_code": "PRD-1009",
+      "batch_number": "B796147",
       "quantity_kg": 500
     },
     {
-      "invoice_number": "INV-20071",
-      "date": "2026-12-16",
-      "customer_id": "CUS-011",
-      "product_code": "PRD-1011",
-      "batch_number": "B674775",
-      "quantity_kg": 25
-    },
-    {
-      "invoice_number": "INV-20072",
-      "date": "2026-11-19",
-      "customer_id": "CUS-001",
-      "product_code": "PRD-1001",
+      "invoice_number": "INV-20057",
+      "order_number": "SO-30057",
+      "customer_po": "CPO-3526",
+      "date": "2026-03-22",
+      "customer_id": "CUS-009",
+      "product_code": "PRD-1006",
       "batch_number": "B803052",
       "quantity_kg": 50
     },
     {
-      "invoice_number": "INV-20073",
-      "date": "2026-10-25",
-      "customer_id": "CUS-003",
-      "product_code": "PRD-1003",
-      "batch_number": "B114714",
-      "quantity_kg": 200
-    },
-    {
-      "invoice_number": "INV-20074",
-      "date": "2026-10-30",
-      "customer_id": "CUS-004",
-      "product_code": "PRD-1011",
-      "batch_number": "B942580",
-      "quantity_kg": 500
-    },
-    {
-      "invoice_number": "INV-20075",
-      "date": "2026-11-28",
-      "customer_id": "CUS-014",
-      "product_code": "PRD-1008",
-      "batch_number": "B990900",
+      "invoice_number": "INV-20013",
+      "order_number": "SO-30013",
+      "customer_po": "CPO-3256",
+      "date": "2026-03-30",
+      "customer_id": "CUS-002",
+      "product_code": "PRD-1009",
+      "batch_number": "B589324",
       "quantity_kg": 50
     },
     {
-      "invoice_number": "INV-20076",
-      "date": "2026-11-27",
+      "invoice_number": "INV-20050",
+      "order_number": "SO-30050",
+      "customer_po": "CPO-3589",
+      "date": "2026-03-30",
       "customer_id": "CUS-008",
-      "product_code": "PRD-1011",
-      "batch_number": "B942580",
+      "product_code": "PRD-1003",
+      "batch_number": "B684529",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20054",
+      "order_number": "SO-30054",
+      "customer_po": "CPO-1483",
+      "date": "2026-03-30",
+      "customer_id": "CUS-009",
+      "product_code": "PRD-1006",
+      "batch_number": "B803052",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20086",
+      "order_number": "SO-30086",
+      "customer_po": "CPO-9720",
+      "date": "2026-04-03",
+      "customer_id": "CUS-014",
+      "product_code": "PRD-1007",
+      "batch_number": "B832245",
       "quantity_kg": 200
     },
     {
-      "invoice_number": "INV-20077",
-      "date": "2026-10-29",
-      "customer_id": "CUS-008",
+      "invoice_number": "INV-20004",
+      "order_number": "SO-30004",
+      "customer_po": "CPO-7750",
+      "date": "2026-04-04",
+      "customer_id": "CUS-001",
+      "product_code": "PRD-1005",
+      "batch_number": "B643148",
+      "quantity_kg": 50
+    },
+    {
+      "invoice_number": "INV-20063",
+      "order_number": "SO-30063",
+      "customer_po": "CPO-6434",
+      "date": "2026-04-04",
+      "customer_id": "CUS-010",
       "product_code": "PRD-1010",
-      "batch_number": "B888377",
+      "batch_number": "B371404",
+      "quantity_kg": 200
+    },
+    {
+      "invoice_number": "INV-20012",
+      "order_number": "SO-30012",
+      "customer_po": "CPO-1335",
+      "date": "2026-04-16",
+      "customer_id": "CUS-002",
+      "product_code": "PRD-1009",
+      "batch_number": "B589324",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20053",
+      "order_number": "SO-30053",
+      "customer_po": "CPO-7924",
+      "date": "2026-04-18",
+      "customer_id": "CUS-009",
+      "product_code": "PRD-1005",
+      "batch_number": "B643148",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20082",
+      "order_number": "SO-30082",
+      "customer_po": "CPO-5183",
+      "date": "2026-04-18",
+      "customer_id": "CUS-013",
+      "product_code": "PRD-1003",
+      "batch_number": "B125941",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20002",
+      "order_number": "SO-30002",
+      "customer_po": "CPO-3149",
+      "date": "2026-04-21",
+      "customer_id": "CUS-001",
+      "product_code": "PRD-1009",
+      "batch_number": "B796147",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20059",
+      "order_number": "SO-30059",
+      "customer_po": "CPO-9171",
+      "date": "2026-04-21",
+      "customer_id": "CUS-010",
+      "product_code": "PRD-1010",
+      "batch_number": "B822818",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20081",
+      "order_number": "SO-30081",
+      "customer_po": "CPO-6591",
+      "date": "2026-04-22",
+      "customer_id": "CUS-013",
+      "product_code": "PRD-1002",
+      "batch_number": "B768695",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20100",
+      "order_number": "SO-30100",
+      "customer_po": "CPO-1123",
+      "date": "2026-04-22",
+      "customer_id": "CUS-015",
+      "product_code": "PRD-1004",
+      "batch_number": "B622668",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20016",
+      "order_number": "SO-30016",
+      "customer_po": "CPO-3899",
+      "date": "2026-04-24",
+      "customer_id": "CUS-003",
+      "product_code": "PRD-1007",
+      "batch_number": "B832245",
       "quantity_kg": 500
     },
     {
       "invoice_number": "INV-20078",
-      "date": "2026-12-07",
-      "customer_id": "CUS-003",
-      "product_code": "PRD-1012",
-      "batch_number": "B363199",
-      "quantity_kg": 200
+      "order_number": "SO-30078",
+      "customer_po": "CPO-4381",
+      "date": "2026-04-26",
+      "customer_id": "CUS-013",
+      "product_code": "PRD-1002",
+      "batch_number": "B363730",
+      "quantity_kg": 100
     },
     {
-      "invoice_number": "INV-20079",
-      "date": "2026-11-18",
-      "customer_id": "CUS-015",
-      "product_code": "PRD-1001",
-      "batch_number": "B481201",
+      "invoice_number": "INV-20029",
+      "order_number": "SO-30029",
+      "customer_po": "CPO-7981",
+      "date": "2026-04-27",
+      "customer_id": "CUS-005",
+      "product_code": "PRD-1002",
+      "batch_number": "B363730",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20070",
+      "order_number": "SO-30070",
+      "customer_po": "CPO-7573",
+      "date": "2026-04-29",
+      "customer_id": "CUS-011",
+      "product_code": "PRD-1004",
+      "batch_number": "B630955",
       "quantity_kg": 25
     },
     {
-      "invoice_number": "INV-20080",
-      "date": "2026-10-28",
+      "invoice_number": "INV-20007",
+      "order_number": "SO-30007",
+      "customer_po": "CPO-6341",
+      "date": "2026-05-03",
+      "customer_id": "CUS-002",
+      "product_code": "PRD-1008",
+      "batch_number": "B312369",
+      "quantity_kg": 200
+    },
+    {
+      "invoice_number": "INV-20017",
+      "order_number": "SO-30017",
+      "customer_po": "CPO-2967",
+      "date": "2026-05-06",
+      "customer_id": "CUS-003",
+      "product_code": "PRD-1007",
+      "batch_number": "B832245",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20009",
+      "order_number": "SO-30009",
+      "customer_po": "CPO-6511",
+      "date": "2026-05-11",
+      "customer_id": "CUS-002",
+      "product_code": "PRD-1009",
+      "batch_number": "B796147",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20091",
+      "order_number": "SO-30091",
+      "customer_po": "CPO-9323",
+      "date": "2026-05-14",
       "customer_id": "CUS-014",
       "product_code": "PRD-1005",
-      "batch_number": "B134717",
+      "batch_number": "B643148",
+      "quantity_kg": 50
+    },
+    {
+      "invoice_number": "INV-20026",
+      "order_number": "SO-30026",
+      "customer_po": "CPO-5211",
+      "date": "2026-05-23",
+      "customer_id": "CUS-004",
+      "product_code": "PRD-1011",
+      "batch_number": "B488108",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20030",
+      "order_number": "SO-30030",
+      "customer_po": "CPO-5782",
+      "date": "2026-06-03",
+      "customer_id": "CUS-005",
+      "product_code": "PRD-1004",
+      "batch_number": "B622668",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20051",
+      "order_number": "SO-30051",
+      "customer_po": "CPO-6465",
+      "date": "2026-06-03",
+      "customer_id": "CUS-008",
+      "product_code": "PRD-1009",
+      "batch_number": "B947206",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20014",
+      "order_number": "SO-30014",
+      "customer_po": "CPO-5995",
+      "date": "2026-06-06",
+      "customer_id": "CUS-003",
+      "product_code": "PRD-1005",
+      "batch_number": "B650138",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20036",
+      "order_number": "SO-30036",
+      "customer_po": "CPO-7179",
+      "date": "2026-06-06",
+      "customer_id": "CUS-006",
+      "product_code": "PRD-1006",
+      "batch_number": "B803052",
+      "quantity_kg": 200
+    },
+    {
+      "invoice_number": "INV-20005",
+      "order_number": "SO-30005",
+      "customer_po": "CPO-1231",
+      "date": "2026-06-10",
+      "customer_id": "CUS-001",
+      "product_code": "PRD-1009",
+      "batch_number": "B309544",
+      "quantity_kg": 200
+    },
+    {
+      "invoice_number": "INV-20056",
+      "order_number": "SO-30056",
+      "customer_po": "CPO-2042",
+      "date": "2026-06-11",
+      "customer_id": "CUS-009",
+      "product_code": "PRD-1005",
+      "batch_number": "B691396",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20077",
+      "order_number": "SO-30077",
+      "customer_po": "CPO-2294",
+      "date": "2026-06-13",
+      "customer_id": "CUS-012",
+      "product_code": "PRD-1009",
+      "batch_number": "B589324",
       "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20084",
+      "order_number": "SO-30084",
+      "customer_po": "CPO-5159",
+      "date": "2026-06-15",
+      "customer_id": "CUS-013",
+      "product_code": "PRD-1003",
+      "batch_number": "B125941",
+      "quantity_kg": 50
+    },
+    {
+      "invoice_number": "INV-20092",
+      "order_number": "SO-30092",
+      "customer_po": "CPO-7422",
+      "date": "2026-06-16",
+      "customer_id": "CUS-015",
+      "product_code": "PRD-1008",
+      "batch_number": "B312369",
+      "quantity_kg": 50
+    },
+    {
+      "invoice_number": "INV-20044",
+      "order_number": "SO-30044",
+      "customer_po": "CPO-8524",
+      "date": "2026-06-19",
+      "customer_id": "CUS-007",
+      "product_code": "PRD-1009",
+      "batch_number": "B796147",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20072",
+      "order_number": "SO-30072",
+      "customer_po": "CPO-6414",
+      "date": "2026-06-22",
+      "customer_id": "CUS-012",
+      "product_code": "PRD-1010",
+      "batch_number": "B579886",
+      "quantity_kg": 200
+    },
+    {
+      "invoice_number": "INV-20064",
+      "order_number": "SO-30064",
+      "customer_po": "CPO-6736",
+      "date": "2026-06-24",
+      "customer_id": "CUS-011",
+      "product_code": "PRD-1006",
+      "batch_number": "B592873",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20088",
+      "order_number": "SO-30088",
+      "customer_po": "CPO-6899",
+      "date": "2026-06-29",
+      "customer_id": "CUS-014",
+      "product_code": "PRD-1009",
+      "batch_number": "B589324",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20019",
+      "order_number": "SO-30019",
+      "customer_po": "CPO-7684",
+      "date": "2026-07-03",
+      "customer_id": "CUS-003",
+      "product_code": "PRD-1009",
+      "batch_number": "B589324",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20071",
+      "order_number": "SO-30071",
+      "customer_po": "CPO-7711",
+      "date": "2026-07-04",
+      "customer_id": "CUS-011",
+      "product_code": "PRD-1004",
+      "batch_number": "B622668",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20058",
+      "order_number": "SO-30058",
+      "customer_po": "CPO-8939",
+      "date": "2026-07-05",
+      "customer_id": "CUS-009",
+      "product_code": "PRD-1005",
+      "batch_number": "B650138",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20076",
+      "order_number": "SO-30076",
+      "customer_po": "CPO-1291",
+      "date": "2026-07-05",
+      "customer_id": "CUS-012",
+      "product_code": "PRD-1009",
+      "batch_number": "B589324",
+      "quantity_kg": 200
+    },
+    {
+      "invoice_number": "INV-20099",
+      "order_number": "SO-30099",
+      "customer_po": "CPO-3386",
+      "date": "2026-07-06",
+      "customer_id": "CUS-015",
+      "product_code": "PRD-1005",
+      "batch_number": "B643148",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20067",
+      "order_number": "SO-30067",
+      "customer_po": "CPO-5365",
+      "date": "2026-07-09",
+      "customer_id": "CUS-011",
+      "product_code": "PRD-1006",
+      "batch_number": "B592873",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20040",
+      "order_number": "SO-30040",
+      "customer_po": "CPO-3271",
+      "date": "2026-07-11",
+      "customer_id": "CUS-006",
+      "product_code": "PRD-1007",
+      "batch_number": "B849231",
+      "quantity_kg": 50
+    },
+    {
+      "invoice_number": "INV-20001",
+      "order_number": "SO-30001",
+      "customer_po": "CPO-9060",
+      "date": "2026-07-12",
+      "customer_id": "CUS-001",
+      "product_code": "PRD-1001",
+      "batch_number": "B351589",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20024",
+      "order_number": "SO-30024",
+      "customer_po": "CPO-5534",
+      "date": "2026-07-12",
+      "customer_id": "CUS-004",
+      "product_code": "PRD-1003",
+      "batch_number": "B401572",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20094",
+      "order_number": "SO-30094",
+      "customer_po": "CPO-3932",
+      "date": "2026-07-19",
+      "customer_id": "CUS-015",
+      "product_code": "PRD-1008",
+      "batch_number": "B312369",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20021",
+      "order_number": "SO-30021",
+      "customer_po": "CPO-4513",
+      "date": "2026-07-29",
+      "customer_id": "CUS-003",
+      "product_code": "PRD-1009",
+      "batch_number": "B947206",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20039",
+      "order_number": "SO-30039",
+      "customer_po": "CPO-9866",
+      "date": "2026-07-31",
+      "customer_id": "CUS-006",
+      "product_code": "PRD-1002",
+      "batch_number": "B944246",
+      "quantity_kg": 200
+    },
+    {
+      "invoice_number": "INV-20080",
+      "order_number": "SO-30080",
+      "customer_po": "CPO-7873",
+      "date": "2026-08-03",
+      "customer_id": "CUS-013",
+      "product_code": "PRD-1002",
+      "batch_number": "B363730",
+      "quantity_kg": 50
+    },
+    {
+      "invoice_number": "INV-20062",
+      "order_number": "SO-30062",
+      "customer_po": "CPO-4703",
+      "date": "2026-08-06",
+      "customer_id": "CUS-010",
+      "product_code": "PRD-1010",
+      "batch_number": "B579886",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20015",
+      "order_number": "SO-30015",
+      "customer_po": "CPO-8600",
+      "date": "2026-08-07",
+      "customer_id": "CUS-003",
+      "product_code": "PRD-1005",
+      "batch_number": "B903027",
+      "quantity_kg": 200
+    },
+    {
+      "invoice_number": "INV-20038",
+      "order_number": "SO-30038",
+      "customer_po": "CPO-3419",
+      "date": "2026-08-11",
+      "customer_id": "CUS-006",
+      "product_code": "PRD-1006",
+      "batch_number": "B803052",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20060",
+      "order_number": "SO-30060",
+      "customer_po": "CPO-6876",
+      "date": "2026-08-15",
+      "customer_id": "CUS-010",
+      "product_code": "PRD-1012",
+      "batch_number": "B359876",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20043",
+      "order_number": "SO-30043",
+      "customer_po": "CPO-5518",
+      "date": "2026-08-22",
+      "customer_id": "CUS-007",
+      "product_code": "PRD-1009",
+      "batch_number": "B947206",
+      "quantity_kg": 50
+    },
+    {
+      "invoice_number": "INV-20018",
+      "order_number": "SO-30018",
+      "customer_po": "CPO-1080",
+      "date": "2026-08-23",
+      "customer_id": "CUS-003",
+      "product_code": "PRD-1005",
+      "batch_number": "B650138",
+      "quantity_kg": 200
+    },
+    {
+      "invoice_number": "INV-20042",
+      "order_number": "SO-30042",
+      "customer_po": "CPO-9333",
+      "date": "2026-08-28",
+      "customer_id": "CUS-007",
+      "product_code": "PRD-1001",
+      "batch_number": "B351589",
+      "quantity_kg": 200
+    },
+    {
+      "invoice_number": "INV-20090",
+      "order_number": "SO-30090",
+      "customer_po": "CPO-1473",
+      "date": "2026-09-01",
+      "customer_id": "CUS-014",
+      "product_code": "PRD-1007",
+      "batch_number": "B832245",
+      "quantity_kg": 50
+    },
+    {
+      "invoice_number": "INV-20065",
+      "order_number": "SO-30065",
+      "customer_po": "CPO-3529",
+      "date": "2026-09-02",
+      "customer_id": "CUS-011",
+      "product_code": "PRD-1003",
+      "batch_number": "B776116",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20052",
+      "order_number": "SO-30052",
+      "customer_po": "CPO-3657",
+      "date": "2026-09-13",
+      "customer_id": "CUS-008",
+      "product_code": "PRD-1009",
+      "batch_number": "B947206",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20096",
+      "order_number": "SO-30096",
+      "customer_po": "CPO-3521",
+      "date": "2026-09-15",
+      "customer_id": "CUS-015",
+      "product_code": "PRD-1004",
+      "batch_number": "B622668",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20089",
+      "order_number": "SO-30089",
+      "customer_po": "CPO-5218",
+      "date": "2026-09-21",
+      "customer_id": "CUS-014",
+      "product_code": "PRD-1007",
+      "batch_number": "B832245",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20011",
+      "order_number": "SO-30011",
+      "customer_po": "CPO-1741",
+      "date": "2026-09-22",
+      "customer_id": "CUS-002",
+      "product_code": "PRD-1009",
+      "batch_number": "B309544",
+      "quantity_kg": 200
+    },
+    {
+      "invoice_number": "INV-20055",
+      "order_number": "SO-30055",
+      "customer_po": "CPO-1465",
+      "date": "2026-09-27",
+      "customer_id": "CUS-009",
+      "product_code": "PRD-1006",
+      "batch_number": "B803052",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20025",
+      "order_number": "SO-30025",
+      "customer_po": "CPO-5273",
+      "date": "2026-09-28",
+      "customer_id": "CUS-004",
+      "product_code": "PRD-1009",
+      "batch_number": "B947206",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20020",
+      "order_number": "SO-30020",
+      "customer_po": "CPO-6762",
+      "date": "2026-09-30",
+      "customer_id": "CUS-003",
+      "product_code": "PRD-1007",
+      "batch_number": "B686988",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20046",
+      "order_number": "SO-30046",
+      "customer_po": "CPO-8943",
+      "date": "2026-10-02",
+      "customer_id": "CUS-007",
+      "product_code": "PRD-1005",
+      "batch_number": "B650138",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20093",
+      "order_number": "SO-30093",
+      "customer_po": "CPO-3150",
+      "date": "2026-10-07",
+      "customer_id": "CUS-015",
+      "product_code": "PRD-1005",
+      "batch_number": "B650138",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20066",
+      "order_number": "SO-30066",
+      "customer_po": "CPO-8066",
+      "date": "2026-10-15",
+      "customer_id": "CUS-011",
+      "product_code": "PRD-1004",
+      "batch_number": "B622668",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20095",
+      "order_number": "SO-30095",
+      "customer_po": "CPO-8492",
+      "date": "2026-10-15",
+      "customer_id": "CUS-015",
+      "product_code": "PRD-1008",
+      "batch_number": "B109727",
+      "quantity_kg": 50
+    },
+    {
+      "invoice_number": "INV-20037",
+      "order_number": "SO-30037",
+      "customer_po": "CPO-4005",
+      "date": "2026-10-16",
+      "customer_id": "CUS-006",
+      "product_code": "PRD-1005",
+      "batch_number": "B650138",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20027",
+      "order_number": "SO-30027",
+      "customer_po": "CPO-2537",
+      "date": "2026-10-18",
+      "customer_id": "CUS-005",
+      "product_code": "PRD-1004",
+      "batch_number": "B622668",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20033",
+      "order_number": "SO-30033",
+      "customer_po": "CPO-3656",
+      "date": "2026-10-23",
+      "customer_id": "CUS-006",
+      "product_code": "PRD-1002",
+      "batch_number": "B768695",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20022",
+      "order_number": "SO-30022",
+      "customer_po": "CPO-8144",
+      "date": "2026-10-31",
+      "customer_id": "CUS-004",
+      "product_code": "PRD-1009",
+      "batch_number": "B589324",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20087",
+      "order_number": "SO-30087",
+      "customer_po": "CPO-9349",
+      "date": "2026-11-03",
+      "customer_id": "CUS-014",
+      "product_code": "PRD-1007",
+      "batch_number": "B674775",
+      "quantity_kg": 200
+    },
+    {
+      "invoice_number": "INV-20003",
+      "order_number": "SO-30003",
+      "customer_po": "CPO-7844",
+      "date": "2026-11-06",
+      "customer_id": "CUS-001",
+      "product_code": "PRD-1005",
+      "batch_number": "B691396",
+      "quantity_kg": 50
+    },
+    {
+      "invoice_number": "INV-20061",
+      "order_number": "SO-30061",
+      "customer_po": "CPO-2131",
+      "date": "2026-11-07",
+      "customer_id": "CUS-010",
+      "product_code": "PRD-1010",
+      "batch_number": "B579886",
+      "quantity_kg": 200
+    },
+    {
+      "invoice_number": "INV-20010",
+      "order_number": "SO-30010",
+      "customer_po": "CPO-9967",
+      "date": "2026-11-14",
+      "customer_id": "CUS-002",
+      "product_code": "PRD-1009",
+      "batch_number": "B796147",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20023",
+      "order_number": "SO-30023",
+      "customer_po": "CPO-6836",
+      "date": "2026-11-19",
+      "customer_id": "CUS-004",
+      "product_code": "PRD-1003",
+      "batch_number": "B401572",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20041",
+      "order_number": "SO-30041",
+      "customer_po": "CPO-1186",
+      "date": "2026-11-21",
+      "customer_id": "CUS-007",
+      "product_code": "PRD-1009",
+      "batch_number": "B589324",
+      "quantity_kg": 200
+    },
+    {
+      "invoice_number": "INV-20006",
+      "order_number": "SO-30006",
+      "customer_po": "CPO-6685",
+      "date": "2026-11-23",
+      "customer_id": "CUS-001",
+      "product_code": "PRD-1001",
+      "batch_number": "B571497",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20028",
+      "order_number": "SO-30028",
+      "customer_po": "CPO-7622",
+      "date": "2026-11-30",
+      "customer_id": "CUS-005",
+      "product_code": "PRD-1004",
+      "batch_number": "B622668",
+      "quantity_kg": 500
+    },
+    {
+      "invoice_number": "INV-20034",
+      "order_number": "SO-30034",
+      "customer_po": "CPO-3059",
+      "date": "2026-11-30",
+      "customer_id": "CUS-006",
+      "product_code": "PRD-1002",
+      "batch_number": "B768695",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20047",
+      "order_number": "SO-30047",
+      "customer_po": "CPO-3827",
+      "date": "2026-11-30",
+      "customer_id": "CUS-007",
+      "product_code": "PRD-1005",
+      "batch_number": "B650138",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20083",
+      "order_number": "SO-30083",
+      "customer_po": "CPO-9028",
+      "date": "2026-12-01",
+      "customer_id": "CUS-013",
+      "product_code": "PRD-1003",
+      "batch_number": "B401572",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20035",
+      "order_number": "SO-30035",
+      "customer_po": "CPO-7959",
+      "date": "2026-12-05",
+      "customer_id": "CUS-006",
+      "product_code": "PRD-1007",
+      "batch_number": "B686988",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20031",
+      "order_number": "SO-30031",
+      "customer_po": "CPO-5610",
+      "date": "2026-12-07",
+      "customer_id": "CUS-005",
+      "product_code": "PRD-1004",
+      "batch_number": "B622668",
+      "quantity_kg": 100
+    },
+    {
+      "invoice_number": "INV-20075",
+      "order_number": "SO-30075",
+      "customer_po": "CPO-1614",
+      "date": "2026-12-13",
+      "customer_id": "CUS-012",
+      "product_code": "PRD-1009",
+      "batch_number": "B589324",
+      "quantity_kg": 25
+    },
+    {
+      "invoice_number": "INV-20073",
+      "order_number": "SO-30073",
+      "customer_po": "CPO-5375",
+      "date": "2026-12-14",
+      "customer_id": "CUS-012",
+      "product_code": "PRD-1011",
+      "batch_number": "B883864",
+      "quantity_kg": 50
     }
   ]
 }

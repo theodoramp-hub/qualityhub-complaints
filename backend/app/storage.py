@@ -65,10 +65,24 @@ class MasterData:
     def team_by_role(self, role: str) -> Optional[dict]:
         return self._find(self.team, "role", role)
 
+    def purchase_for_batch(self, batch: str) -> Optional[dict]:
+        """A batch number tells us which purchase (supplier PO) it came from."""
+        return self._find(self.purchases, "batch_number", batch)
+
     def supplier_for_batch(self, batch: str) -> Optional[dict]:
-        """A batch number tells us which purchase (and supplier) it came from."""
-        purchase = self._find(self.purchases, "batch_number", batch)
+        purchase = self.purchase_for_batch(batch)
         return self.supplier(purchase["supplier_id"]) if purchase else None
+
+    def find_sale(self, customer_id: str, invoice: str, batch: str) -> Optional[dict]:
+        """The sales line of a complaint: by invoice, else by customer + batch (latest)."""
+        if invoice:
+            sale = self._find(self.sales, "invoice_number", invoice)
+            if sale:
+                return sale
+        if batch:
+            matches = [s for s in self.sales if s["customer_id"] == customer_id and s["batch_number"] == batch]
+            return max(matches, key=lambda s: s["date"]) if matches else None
+        return None
 
     def sales_for_customer(self, customer_id: str) -> list[dict]:
         return [s for s in self.sales if s["customer_id"] == customer_id]

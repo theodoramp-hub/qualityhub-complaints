@@ -9,17 +9,31 @@ Complaints are often handled by hand: an email arrives, someone retypes the deta
 corrective actions are tracked in Excel, and follow-ups are chased by email. Details get lost and
 deadlines are missed.
 
-## What it does (planned features)
+## What it does
 
-1. **AI email reading** - paste a customer email; the AI fills the complaint form
-   (customer, product, batch, problem).
-2. **No retyping** - customer, product and supplier details come from a fake sales/purchases export.
-3. **Complaints** - create, edit and close complaints; add actions with a responsible person and due date.
-4. **Dashboard** - open and closed complaints, overdue actions in red, search and filters.
-5. **Email previews** - the app prepares emails to responsible persons and the customer reply
-   (shown only, never sent).
+It records what a quality register tracks: **customer complaints (CC)**, **non-conformities (NC)**
+and **health & safety events (HS)**.
+
+1. **Demo sign-in** - pick a fake team member; the role decides who can approve.
+2. **Email in** - paste a customer email, or drag & drop an `.eml` / Outlook `.msg` file.
+3. **AI email reading** - the AI fills the form and finds the delivery in the fake sales data
+   (by invoice, customer order, batch, product or "last delivery").
+4. **Linked drop-downs** - customer -> products this customer bought -> batches delivered to them.
+5. **Duplicate warning** - earlier records with the same batch or product are shown before saving.
+6. **AI suggestions** - possible causes and corrective actions, with a suggested person per department.
+7. **Actions** - correction / corrective / preventive, with responsible person and due date;
+   overdue actions in red.
+8. **Two approval gates** - the action plan and the closure are each signed by
+   QA Admin -> QA Manager -> Director. A rejection needs a reason and starts the gate again.
+9. **Dashboard** - totals by status and type, search and filters.
+10. **Email previews** - acknowledgement, assignment, reminders (7 days before, on the due date,
+    5 days late with the QA Manager in copy) and the final customer reply. Shown only, never sent.
 
 All data in this repository is fake (generated with Faker).
+
+## Team members
+
+- Theodora Petrou (solo)
 
 ## Tech stack
 
@@ -49,6 +63,14 @@ Open http://127.0.0.1:8000/docs to see the API.
 For the AI feature, copy `backend/.env.example` to `backend/.env` and put your own OpenAI key in it.
 The `.env` file is never committed.
 
-### Frontend
+### Frontend (second terminal, keep the backend running)
 
-Coming next.
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173 . The page sends every `/api/...` call to the backend on port 8000.
+
+To start again with clean demo data, stop the backend and run `python -m app.seed` in the `backend` folder.

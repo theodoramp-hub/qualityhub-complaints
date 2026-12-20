@@ -1,17 +1,27 @@
 [
   {
-    "from": "teresa@customer10.example.com",
+    "from": "philip@customer9.example.com",
     "subject": "Complaint",
-    "body": "Dear Quality team,\n\nWe received Sodium Bicarbonate (batch B637866, invoice INV-20011) on 2026-11-22. When we opened the bags we found the powder is caked and full of lumps. About 100 kg is affected and we cannot use it in production.\nPlease investigate and advise urgently.\n\nKind regards,\nTeresa Andrews\nReed, Evans and Burgess"
+    "body": "Dear Quality team,\n\nWe received Povidone K30 (invoice INV-20054). When we opened the bags the powder was caked and full of lumps. About 100 kg is affected and we cannot use it.\nPlease investigate urgently.\n\nKind regards,\nPhilip Brooks\nMiddleton-Chamberlain"
   },
   {
-    "from": "teresa@customer10.example.com",
+    "from": "lorraine@customer6.example.com",
     "subject": "Complaint",
-    "body": "Hello,\n\nThe Certificate of Analysis for batch B883864 of Magnesium Stearate was not included with our delivery (invoice INV-20009). Our QC cannot release the material without it.\nCould you send it today?\n\nThanks,\nTeresa Andrews\nReed, Evans and Burgess"
+    "body": "Hello,\n\nThe Certificate of Analysis for batch B768695 was not included with our delivery. Our QC cannot release the material without it.\nCould you send it today?\n\nThanks,\nLorraine Roberts\nHarrison, Nelson and Ahmed"
   },
   {
-    "from": "douglas@customer4.example.com",
+    "from": "dominic@customer13.example.com",
     "subject": "Complaint",
-    "body": "Hi,\n\nTwo of the drums of Lactose Monohydrate we got under invoice INV-20012 were leaking. Batch number on the label: B983362. Roughly 25 kg lost.\nPhotos available on request.\n\nBest,\nDouglas Weston\nAllen and Sons"
+    "body": "Hi,\n\nRegarding our order CPO-5159: two drums of Lactose Monohydrate were leaking on arrival. Roughly 20 kg lost.\n\nBest,\nDominic Patel\nMcCarthy Inc"
+  },
+  {
+    "from": "josephine@customer1.example.com",
+    "subject": "Complaint",
+    "body": "Good morning,\n\nThe microcrystalline from your last delivery has a strange smell and a yellow colour. Can someone call me?\n\nJosephine McLean\nSmith-Robinson"
+  },
+  {
+    "from": "shannon@customer2.example.com",
+    "subject": "Complaint",
+    "body": "Dear Sirs,\n\nYour driver arrived 2 hours late yesterday and was rude to our warehouse staff. This is the second time this month.\n\nRegards,\nShannon Harris\nDale-Berry"
   }
 ]
