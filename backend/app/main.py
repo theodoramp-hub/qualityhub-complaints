@@ -24,6 +24,7 @@ from .sap_import import ImportError_, import_files
 from .templates import fill, PLACEHOLDERS, TemplateError, TemplateIn, TemplateService
 from .config import (
     COMPLAINTS_FILE,
+    DELETIONS_FILE,
     DOCUMENTS_FILE,
     INBOX_FILE,
     MASTER_DATA_FILE,
@@ -377,6 +378,12 @@ def get_sales(customer_id: str) -> list[dict]:
     return master.sales_for_customer(customer_id)
 
 
+@app.get("/api/purchases")
+def get_purchases(product_code: str = "") -> list[dict]:
+    """Supplier receipts (batch, our PO, supplier, date), for records with no customer."""
+    return master.purchases_list(product_code)
+
+
 @app.get("/api/sample-emails")
 def get_sample_emails() -> list[dict]:
     """Fake customer emails to demo the AI reading."""
@@ -458,6 +465,19 @@ def confirm_severity(complaint_id: str, data: SeverityIn, x_user: Optional[str] 
     person = qa_user(x_user)
     after = run(service.confirm_severity, complaint_id, data.severity, person["name"])
     return service.log(complaint_id, person, "Severity confirmed", _severity_detail(after))
+
+
+class DuplicateIn(BaseModel):
+    duplicate_of: str
+    reason: str
+
+
+@app.post("/api/complaints/{complaint_id}/duplicate", response_model=Complaint)
+def close_as_duplicate(complaint_id: str, data: DuplicateIn, x_user: Optional[str] = Header(None)):
+    """QA closes a record entered twice. It is kept, not deleted (ISO 9001 7.5.3)."""
+    person = qa_user(x_user)
+    after = run(service.close_as_duplicate, complaint_id, data.duplicate_of, data.reason, person["name"])
+    return service.log(complaint_id, person, "Closed as duplicate", after.closure_notes)
 
 
 @app.post("/api/complaints/{complaint_id}/ai-severity", response_model=Complaint)
@@ -545,12 +565,37 @@ def remove_action(complaint_id: str, action_id: int, x_user: Optional[str] = Hea
                        before.description if before else "")
 
 
+class DeleteIn(BaseModel):
+    reason: str
+
+
+@app.post("/api/complaints/{complaint_id}/delete")
+def delete_record(complaint_id: str, data: DeleteIn, x_user: Optional[str] = Header(None)) -> dict:
+    """Delete a record entered by mistake (Administrator or QA Manager only). The record and its
+    files are removed; one line stays in the audit trail (ISO 9001 7.5.3: deletions are traceable)."""
+    person = signed_in(x_user)
+    if not (is_admin(person) or person.get("role") == "QA Manager"):
+        raise HTTPException(status_code=403, detail="Only the QA Manager or an administrator can delete a record.")
+    if len(data.reason.strip()) < 5:
+        raise HTTPException(status_code=400, detail="Please write why the record is deleted.")
+    gone = run(service.delete, complaint_id)
+    files = _att(attachments.delete_all, complaint_id)
+    log = JsonStore(DELETIONS_FILE, [])
+    log.save(log.load() + [{
+        "record": gone.id, "record_type": gone.report_type, "at": datetime.now().isoformat(timespec="seconds"),
+        "by": person["name"], "role": person.get("role", ""), "event": "Record deleted",
+        "detail": f"{data.reason.strip()} ({len(gone.history)} history lines, {files} file(s) removed)",
+    }])
+    return {"deleted": gone.id}
+
+
 @app.get("/api/audit")
 def audit_trail(x_user: Optional[str] = Header(None)) -> list[dict]:
     """Every audit-trail line of every record, newest first (who approved what, who changed what)."""
     signed_in(x_user)
     rows = [{"record": c.id, "record_type": c.report_type, **h.model_dump(mode="json")}
             for c in service.find_all() for h in c.history]
+    rows += JsonStore(DELETIONS_FILE, []).load()  # deleted records keep one line here
     return sorted(rows, key=lambda r: r["at"], reverse=True)
 
 

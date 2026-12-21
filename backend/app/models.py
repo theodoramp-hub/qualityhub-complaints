@@ -121,6 +121,11 @@ class ComplaintBase(BaseModel):
     customer_po: str = ""
     product_code: str = ""
     batch_number: str = ""
+    # Supplier links: our purchase order to the supplier and the supplier's own reference.
+    # Empty = filled from the batch (supplier receipts) when the record is saved.
+    supplier_id: str = ""
+    supplier_po: str = ""  # Purchase Order No (ours, to the supplier)
+    supplier_reference: str = ""  # Supplier PO Reference (supplier's order / confirmation no.)
     quantity_affected: str = ""
     category: str = "Quality defect"
     severity: str = "Incident"
@@ -157,6 +162,9 @@ class ComplaintUpdate(BaseModel):
     customer_po: Optional[str] = None
     product_code: Optional[str] = None
     batch_number: Optional[str] = None
+    supplier_id: Optional[str] = None
+    supplier_po: Optional[str] = None
+    supplier_reference: Optional[str] = None
     quantity_affected: Optional[str] = None
     category: Optional[str] = None
     severity: Optional[str] = None
@@ -180,13 +188,12 @@ class Complaint(ComplaintBase):
     customer_name: str = ""
     product_name: str = ""
     sector: str = ""
-    supplier_id: str = ""
     supplier_name: str = ""
-    supplier_po: str = ""
     our_order_number: str = ""
     status: Status = "Open"
     closure_notes: str = ""
     closed_on: Optional[date] = None
+    duplicate_of: str = ""  # set when QA closed this record as a duplicate of another one
     approved_by: str = ""
     actions: list[Action] = []
     approvals: list[Approval] = []

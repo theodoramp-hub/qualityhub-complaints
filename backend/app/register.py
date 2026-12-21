@@ -14,7 +14,8 @@ from .models import Complaint
 COLUMNS = [
     ("year", "Year"), ("id", "Reference no."), ("created", "Date recorded"), ("type", "Report type"),
     ("product", "Product / equipment / system"), ("batch", "Batch / reference no."), ("supplier", "Supplier"),
-    ("customer", "Customer"), ("supplier_po", "Supplier order no."), ("our_order", "Our order no."),
+    ("customer", "Customer"), ("supplier_po", "Purchase Order No (ours)"),
+    ("supplier_reference", "Supplier PO Reference"), ("our_order", "Our order no."),
     ("quantity", "Quantity"), ("sector", "Category (sector)"), ("cause", "Cause of problem"),
     ("human_error", "Human error"), ("description", "Description"), ("action_no", "Action no."),
     ("possible_causes", "Possible causes"), ("action", "Corrective action"), ("responsible", "Responsible"),
@@ -36,6 +37,7 @@ def register_rows(complaints: list[Complaint]) -> list[dict]:
             "year": c.received_date.year, "id": c.id, "created": str(c.created_at.date()),
             "type": c.report_type, "product": c.product_name, "batch": c.batch_number,
             "supplier": c.supplier_name, "customer": c.customer_name, "supplier_po": c.supplier_po,
+            "supplier_reference": c.supplier_reference,
             "our_order": c.our_order_number, "quantity": c.quantity_affected, "sector": c.sector,
             "cause": c.cause, "human_error": _yes_no(c.human_error), "description": c.description,
             "possible_causes": c.possible_causes,

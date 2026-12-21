@@ -52,7 +52,9 @@ export interface Complaint {
   sector: string;
   supplier_id: string;
   supplier_name: string;
-  supplier_po: string;
+  supplier_po: string; // Purchase Order No (ours, to the supplier)
+  supplier_reference: string; // Supplier PO Reference
+  duplicate_of?: string;
   quantity_affected: string;
   category: string;
   severity: string;
@@ -110,6 +112,17 @@ export interface Sale {
   customer_po: string;
   date: string;
   customer_id: string;
+  product_code: string;
+  batch_number: string;
+  quantity_kg: number;
+}
+
+/** One supplier receipt line: which batch came on which of our purchase orders. */
+export interface Purchase {
+  po_number: string;
+  date: string;
+  supplier_id: string;
+  supplier_name: string;
   product_code: string;
   batch_number: string;
   quantity_kg: number;

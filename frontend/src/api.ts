@@ -1,7 +1,7 @@
 // All calls to the backend live here. Each function uses async/await + fetch.
 import { currentUser } from "./session";
 import type {
-  Action, ActionEmailDraft, AuditRow, Complaint, EditableLists, ComplaintInput, EmailPreview, EmailText, ExtractResult, Lists, MasterData, Sale,
+  Action, ActionEmailDraft, AuditRow, Complaint, EditableLists, ComplaintInput, EmailPreview, EmailText, ExtractResult, Lists, MasterData, Purchase, Sale,
   SampleEmail, Similar, Stats, Suggestion, TeamMember, Settings, ControlledDocument, InboxMail,
   RegisterData, MasterSummary, EmailTemplate, TemplateList, Attachment, AttachmentList, FollowUpRules } from "./types";
 
@@ -30,6 +30,7 @@ export const api = {
   master: () => request<MasterData>("/api/master"),
   lists: () => request<Lists>("/api/lists"),
   sales: (customerId: string) => request<Sale[]>(`/api/sales?customer_id=${encodeURIComponent(customerId)}`),
+  purchases: () => request<Purchase[]>("/api/purchases"),
   sampleEmails: () => request<SampleEmail[]>("/api/sample-emails"),
   stats: () => request<Stats>("/api/stats"),
 
@@ -57,6 +58,10 @@ export const api = {
 
   confirmSeverity: (id: string, severity: string) =>
     request<Complaint>(`/api/complaints/${id}/severity`, { method: "POST", body: json({ severity }) }),
+  deleteRecord: (id: string, reason: string) =>
+    request<{ deleted: string }>(`/api/complaints/${id}/delete`, { method: "POST", body: json({ reason }) }),
+  closeAsDuplicate: (id: string, duplicate_of: string, reason: string) =>
+    request<Complaint>(`/api/complaints/${id}/duplicate`, { method: "POST", body: json({ duplicate_of, reason }) }),
   aiSeverity: (id: string) => request<Complaint>(`/api/complaints/${id}/ai-severity`, { method: "POST" }),
   removeAction: (id: string, actionId: number) =>
     request<Complaint>(`/api/complaints/${id}/actions/${actionId}`, { method: "DELETE" }),

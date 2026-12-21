@@ -10,6 +10,7 @@ Steps:
 """
 
 import json
+from datetime import date
 from difflib import get_close_matches
 from typing import Optional
 
@@ -19,13 +20,23 @@ from .lists import CATEGORIES, CAUSES, DEPARTMENTS, SEVERITIES, SEVERITY_GUIDE
 from .storage import MasterData
 MAX_CANDIDATES = 5
 
-SYSTEM_PROMPT_TEMPLATE = """You read customer complaint emails for a chemical distributor.
-Return ONLY a JSON object with these keys (use "" or false when the email does not say):
-- customer_name: the customer's company name
+SYSTEM_PROMPT_TEMPLATE = """You read emails and typed reports about quality events for a chemical distributor:
+customer complaints, internal non-conformities (e.g. a problem found at goods receipt) and
+health & safety events. Return ONLY a JSON object with these keys (use "" or false when the email does not say):
+- customer_name: the customer's COMPANY name (from the signature, letterhead or email domain),
+  never a person's name
 - contact_name: the person who wrote the email
 - contact_email: the sender's email address
 - invoice_number: our invoice number, if given
-- customer_po: the customer's own order / purchase order number, if given
+- customer_po: the CUSTOMER's own order / purchase order number, if given. Never put here a
+  purchase order that we (the distributor) placed with a supplier.
+- supplier_name: the supplier / manufacturer company, if named
+- our_po: OUR purchase order number to the supplier (e.g. "PO-5043"), if given
+- supplier_reference: the SUPPLIER's own order number, order confirmation or reference
+  (if several, join them with " / ")
+- occurred_on: the date the problem happened or was found, as YYYY-MM-DD, if given
+- human_error: "yes" or "no" if the text says whether a person's mistake caused it, else ""
+- cause: only if the text states the cause, exactly one of {causes}; else ""
 - product_name: the product, as written in the email
 - batch_number: batch or lot number, if given
 - quantity_affected: amount with unit, e.g. "50 kg"
@@ -72,6 +83,7 @@ Be practical and specific; do not invent facts that are not in the complaint."""
 def system_prompt_now() -> str:
     """Built each time, so lists edited by the administrator reach the AI at once."""
     return (SYSTEM_PROMPT_TEMPLATE.replace("{categories}", ", ".join(CATEGORIES))
+            .replace("{causes}", ", ".join(CAUSES))
             .replace("{severities}", severity_lines()))
 
 
@@ -176,7 +188,9 @@ class EmailExtractor:
         product_related = ai.get("product_related", True) is not False
 
         # a) Customer: from invoice/PO/batch, else email address, else similar name.
-        customer = self._find_customer(get("contact_email"), get("customer_name"))
+        customer, note = self._find_customer(get("contact_email"), get("customer_name"))
+        if note:
+            warnings.append(note)
         exact = self._sale_by(invoice_number=invoice) or self._sale_by(customer_po=po)
         if exact:
             customer = self.master.customer(exact["customer_id"])
@@ -184,11 +198,18 @@ class EmailExtractor:
             batch_sales = [s for s in self.master.sales if s["batch_number"] == batch]
             if len({s["customer_id"] for s in batch_sales}) == 1:
                 customer = self.master.customer(batch_sales[0]["customer_id"])
-        if not customer:
+        if not customer and (get("customer_name") or invoice or po):
             warnings.append("Customer not recognised. Please choose it from the list.")
+        elif not customer:
+            warnings.append("No customer in the text: saved as an internal record unless you choose one.")
 
         # b) Product named in the email (if any).
         product = self._closest(self.master.products, "name", get("product_name"))
+        if get("product_name") and not product:
+            product = self._similar_product(get("product_name"), customer)
+            if product:
+                warnings.append(f"Product guessed from a similar name: '{get('product_name')}' -> "
+                                f"{product['name']}. Please check.")
         if get("product_name") and not product:
             warnings.append(f"Product '{get('product_name')}' not recognised. Please choose it.")
 
@@ -208,6 +229,10 @@ class EmailExtractor:
             candidates.sort(key=lambda s: s["date"], reverse=True)
             if len(candidates) == 1 or (candidates and ai.get("refers_to_last_delivery")):
                 chosen = candidates[0]
+            elif candidates and not batch and product:
+                chosen = candidates[0]  # no batch in the email: suggest the latest delivery of this product
+                warnings.append(f"No batch in the email: the latest delivery is suggested (batch "
+                                f"{chosen['batch_number']}, {chosen['date']}). Please check.")
             elif candidates:
                 warnings.append(
                     f"{len(candidates)} possible deliveries found. Please choose the right one."
@@ -227,6 +252,44 @@ class EmailExtractor:
         if not product_related:
             warnings.append("Not about a product (service complaint): no delivery linked.")
 
+        # d) Supplier side: which receipt (batch / our PO) and which supplier?
+        our_po = get("our_po")
+        purchase = self.master.purchase_for_batch(batch) if batch else None
+        if not purchase and our_po:
+            purchase = self.master.purchase_by_po(our_po, product["code"] if product else "")
+        if purchase:
+            if not product:
+                product = self.master.product(purchase["product_code"])
+            if not batch and product and purchase["product_code"] == product["code"]:
+                batch = purchase["batch_number"]
+            if our_po and our_po.lower() != purchase["po_number"].lower():
+                warnings.append(f"Purchase order {our_po} in the text is not the one in our receipts for batch "
+                                f"{purchase['batch_number']} ({purchase['po_number']}). Please check.")
+        elif (batch or our_po) and not customer:
+            warnings.append("Batch / purchase order not found in the supplier receipts. Please check.")
+        # Supplier from OUR data (batch receipt, else the product's supplier), not from what the text says.
+        supplier = self.master.supplier(purchase["supplier_id"]) if purchase else None
+        source = "batch"
+        if not supplier and product:
+            supplier, source = self.master.supplier(product.get("supplier_id", "")), "product"
+        named = self._closest(self.master.suppliers, "name", get("supplier_name"))
+        if named and supplier and named["id"] != supplier["id"]:
+            warnings.append(f"The text says supplier '{get('supplier_name')}', but our data for this {source} says "
+                            f"{supplier['name']}. Our data is used. Please check.")
+        elif named and not supplier:
+            warnings.append(f"Supplier {named['name']} taken from the text only (no product or batch to check it). "
+                            "Please check.")
+        supplier = supplier or named
+        if get("supplier_name") and not supplier:
+            warnings.append(f"Supplier '{get('supplier_name')}' not recognised. Please choose it.")
+        occurred = get("occurred_on")
+        try:
+            occurred = date.fromisoformat(occurred).isoformat() if occurred else ""
+        except ValueError:
+            occurred = ""
+        human_error = get("human_error").lower()
+        cause = get("cause") if get("cause") in CAUSES else ""
+
         category = get("category") if get("category") in CATEGORIES else "Other"
         sev = self._severity(ai)
         if sev["severity"]:
@@ -243,6 +306,12 @@ class EmailExtractor:
                 "customer_po": chosen["customer_po"] if chosen else po,
                 "product_code": product["code"] if product else "",
                 "batch_number": batch,
+                "supplier_id": supplier["id"] if supplier else "",
+                "supplier_po": our_po or (purchase["po_number"] if purchase else ""),
+                "supplier_reference": get("supplier_reference"),
+                "occurred_on": occurred,
+                **({"human_error": human_error} if human_error in ("yes", "no") else {}),
+                **({"cause": cause} if cause else {}),
                 "quantity_affected": get("quantity_affected"),
                 "category": category,
                 "description": get("description"),
@@ -258,18 +327,27 @@ class EmailExtractor:
         }
 
     # ---------- helpers ----------
-    def _find_customer(self, email: str, name: str) -> Optional[dict]:
+    def _find_customer(self, email: str, name: str) -> tuple[Optional[dict], str]:
+        """The company named in the email (signature) wins over a customer account that only
+        shares the sender's address (e.g. a person who also buys privately). Returns (customer, note)."""
         email = email.lower()
-        by_email = next((c for c in self.master.customers if c["email"].lower() == email), None)
+        by_email = next((c for c in self.master.customers if email and c["email"].lower() == email), None)
+        named = self._closest(self.master.customers, "name", name)
+        if named:
+            note = ""
+            if by_email and by_email["id"] != named["id"]:
+                note = (f"The sender's address is also on customer {by_email['name']}; "
+                        f"the company in the email is {named['name']}. Please check.")
+            return named, note
         if by_email:
-            return by_email
+            return by_email, ""
         # Same company domain (e.g. someone else from the same customer wrote).
         domain = email.split("@")[-1] if "@" in email else ""
         by_domain = next(
             (c for c in self.master.customers if domain and c["email"].lower().endswith("@" + domain)),
             None,
         )
-        return by_domain or self._closest(self.master.customers, "name", name)
+        return by_domain, ""
 
     def _sale_by(self, **criteria: str) -> Optional[dict]:
         key, value = next(iter(criteria.items()))
@@ -302,6 +380,25 @@ class EmailExtractor:
         if ai.get("refers_to_last_delivery"):
             return "latest delivery of this product"
         return "only matching delivery"
+
+    def _similar_product(self, text: str, customer: Optional[dict]) -> Optional[dict]:
+        """Name not exact (e.g. "PEG 400 (BASF)" for "LUTROL 400 - KOLLISOLV PEG 400"): count the
+        email's words found in the product name + its supplier, preferring products this customer bought."""
+        def words(t: str) -> set[str]:
+            return {w for w in "".join(ch if ch.isalnum() else " " for ch in t.lower()).split() if len(w) > 1}
+
+        wanted = words(text)
+        if not wanted:
+            return None
+        bought = {s["product_code"] for s in self.master.sales if customer and s["customer_id"] == customer["id"]}
+        suppliers = {s["id"]: s["name"] for s in self.master.suppliers}
+        best, best_score = None, 0.0
+        for p in self.master.products:
+            have = words(f"{p['name']} {suppliers.get(p.get('supplier_id', ''), '')}")
+            score = len(wanted & have) / len(wanted) + (0.25 if p["code"] in bought else 0)
+            if score > best_score:
+                best, best_score = p, score
+        return best if best_score >= 0.6 else None
 
     @staticmethod
     def _closest(items: list[dict], key: str, value: str) -> Optional[dict]:

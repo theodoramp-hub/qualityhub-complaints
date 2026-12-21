@@ -86,6 +86,16 @@ class AttachmentStore:
         tmp.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
         tmp.replace(d / "index.json")
 
+    def delete_all(self, record_id: str) -> int:
+        """Remove every file of a deleted record. Returns how many files were removed."""
+        import shutil
+
+        d = self._dir(record_id)
+        count = len(self._index(record_id)) if d.exists() else 0
+        if d.exists():
+            shutil.rmtree(d)
+        return count
+
     def all(self, record_id: str) -> list[dict]:
         return self._index(record_id)
 
@@ -126,7 +136,7 @@ class AttachmentStore:
         for name, content in files:
             item = self._add(record_id, items, name, content, by, kind, description)
             added.append(item)
-            if item["kind"] in ("Email received", "Email sent"):
+            if Path(name).suffix.lower() in (".msg", ".eml"):  # whatever kind was chosen for the email
                 for inner_name, inner in _email_attachments(name, content):
                     added.append(self._add(record_id, items, inner_name, inner, by,
                                            description=f"From attachment {item['no']} ({item['filename']})",

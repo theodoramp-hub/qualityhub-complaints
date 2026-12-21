@@ -21,7 +21,9 @@ PLACEHOLDERS = {
     "Customer Name": "Customer company",
     "Contact Name": "Person who sent the complaint",
     "Supplier Name": "Supplier company",
-    "Supplier Order Number": "Our purchase order to the supplier",
+    "Purchase Order No": "Our purchase order to the supplier",
+    "Supplier PO Reference": "The supplier's own order / reference number",
+    "Supplier Order Number": "Our purchase order to the supplier (old name, same value)",
     "Our Order Number": "Our sales order / invoice",
     "Quantity Affected": "Quantity affected",
     "Complaint Description": "Description of the problem",
@@ -74,7 +76,8 @@ DEFAULT_TEMPLATES: list[dict] = [
             "* [Company] Complaint Reference: [Complaint Reference]\n"
             "* Product Name: [Product Name]\n"
             "* Batch Number: [Batch Number]\n"
-            "* Supplier Order Number: [Supplier Order Number]\n"
+            "* [Company] Purchase Order No: [Purchase Order No]\n"
+            "* Supplier PO Reference: [Supplier PO Reference]\n"
             "* [Company] Order Number: [Our Order Number]\n"
             "* Quantity Affected: [Quantity Affected]\n"
             "* Complaint Description: [Complaint Description]\n\n"

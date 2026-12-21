@@ -21,3 +21,4 @@ backend/data/local/
 .DS_Store
 Thumbs.db
 backend/data/settings.json
+backend/data/deletions.json

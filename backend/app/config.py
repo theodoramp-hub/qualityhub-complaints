@@ -9,6 +9,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent  # the "backend" folder
 DATA_DIR = BASE_DIR / "data"
 MASTER_DATA_FILE = DATA_DIR / "master_data.json"
 COMPLAINTS_FILE = DATA_DIR / "complaints.json"
+DELETIONS_FILE = DATA_DIR / "deletions.json"  # one audit line per deleted record
 SAMPLE_EMAILS_FILE = DATA_DIR / "sample_emails.json"
 SETTINGS_FILE = DATA_DIR / "settings.json"
 DOCUMENTS_FILE = DATA_DIR / "documents.json"

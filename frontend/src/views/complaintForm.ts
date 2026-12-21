@@ -1,6 +1,6 @@
 // New complaint page: AI email reading on the left, the form on the right.
 import { api } from "../api";
-import type { Candidate, Complaint, ComplaintInput, Lists, MasterData, Sale, Similar } from "../types";
+import type { Candidate, Complaint, ComplaintInput, Lists, MasterData, Purchase, Sale, Similar } from "../types";
 import { esc, formatDate, formData, options, toast, today } from "../ui";
 import { micButton } from "../speech";
 import { makeDropZone } from "../attachments";
@@ -44,7 +44,7 @@ export async function renderNewComplaint(app: HTMLElement): Promise<void> {
       <section class="panel">
         <h2>1. Customer email (optional)</h2>
         <label id="dropzone" class="dropzone">
-          Drop the email (.msg / .eml) and any photos or PDFs here, several at once, or click to choose
+          Drop the email (.msg / .eml) or typed report (.txt) and any photos or PDFs here, several at once, or click to choose
           <input type="file" id="email-file" multiple hidden />
         </label>
         <div id="queued" class="queued"></div>
@@ -76,7 +76,11 @@ export async function renderNewComplaint(app: HTMLElement): Promise<void> {
           <input type="hidden" name="email_id" value="" />
           <input type="hidden" name="severity_ai" value="" />
           <input type="hidden" name="severity_ai_reason" value="" />
-          <button class="btn wide" type="submit">Save record</button>
+          <div class="wide form-buttons">
+            <button class="btn" type="submit">Save record</button>
+            <button class="btn btn-light" type="button" id="keep-draft">Keep as draft</button>
+            <button class="btn btn-light" type="button" id="discard">Discard</button>
+          </div>
         </form>
       </section>
     </div>`;
@@ -134,6 +138,19 @@ export async function renderNewComplaint(app: HTMLElement): Promise<void> {
   app.querySelector<HTMLSelectElement>("#sample")!.addEventListener("change", (e) => {
     const i = (e.target as HTMLSelectElement).value;
     emailBox.value = i === "" ? "" : `From: ${samples[+i].from}\n\n${samples[+i].body}`;
+    keepDraft();
+  });
+  // The draft is also kept automatically while you type; this button just says so clearly.
+  app.querySelector("#keep-draft")!.addEventListener("click", () => {
+    keepDraft();
+    toast(loadDraft() ? "Draft kept on this computer. Open New record to continue it." : "Nothing typed yet: no draft to keep.");
+  });
+  // Clear everything (e.g. a similar earlier record already covers it). Nothing was saved.
+  app.querySelector("#discard")!.addEventListener("click", () => {
+    if (!confirm("Discard this new record? Nothing is saved and the form is cleared.")) return;
+    saveDraft(null);
+    toast("New record discarded.");
+    void renderNewComplaint(app);
   });
 
   // Drag & drop (or choose) files. The first email is read into the text box; every file
@@ -152,7 +169,7 @@ export async function renderNewComplaint(app: HTMLElement): Promise<void> {
     queued.push(...files);
     showQueue();
     keepDraft();
-    const mailFile = files.find((f) => /\.(eml|msg)$/i.test(f.name));
+    const mailFile = files.find((f) => /\.(eml|msg|txt)$/i.test(f.name));
     if (!mailFile) return;
     try {
       const mail = await api.parseEmail(mailFile);
@@ -264,6 +281,9 @@ function showCandidates(
   );
 }
 
+/** A list sorted A-Z by name, for the drop-downs. */
+const byName = <T extends { name: string }>(items: T[]): T[] => [...items].sort((a, b) => a.name.localeCompare(b.name));
+
 /** The complaint fields, shared by "new" and "edit". */
 export function complaintFields(master: MasterData, lists: Lists, c: Partial<Complaint> = {}): string {
   const humanError = c.human_error === true ? "yes" : c.human_error === false ? "no" : "";
@@ -273,18 +293,27 @@ export function complaintFields(master: MasterData, lists: Lists, c: Partial<Com
     <label>Customer (needed for customer complaints)
       <select name="customer_id">
         <option value="">No customer (internal record)</option>
-        ${options(master.customers.map((x) => x.id), c.customer_id, master.customers.map((x) => x.name))}
+        ${options(byName(master.customers).map((x) => x.id), c.customer_id, byName(master.customers).map((x) => x.name))}
       </select>
     </label>
     <label>Occurred on <input type="date" name="occurred_on" value="${esc(c.occurred_on)}" /></label>
     <label>Contact name <input name="contact_name" value="${esc(c.contact_name)}" /></label>
     <label>Contact email <input type="email" name="contact_email" value="${esc(c.contact_email)}" /></label>
-    <label>Product (bought by this customer)
-      <select name="product_code" data-value="${esc(c.product_code)}"><option value="">No product / choose customer first</option></select>
+    <label>Product <small>(customer: products sold to them · no customer: all products)</small>
+      <select name="product_code" data-value="${esc(c.product_code)}"><option value="">No product</option></select>
     </label>
-    <label>Batch (delivered to this customer)
+    <label>Batch <small>(customer: batches delivered · no customer: batches received from suppliers)</small>
       <select name="batch_number" data-value="${esc(c.batch_number)}"><option value="">Choose product first</option></select>
     </label>
+    <label>Supplier <small>(empty = from the batch)</small>
+      <select name="supplier_id">
+        <option value="">Not known / from the batch</option>
+        ${options(byName(master.suppliers).map((x) => x.id), c.supplier_id, byName(master.suppliers).map((x) => x.name))}
+      </select>
+    </label>
+    <label>Purchase Order No (ours, to the supplier) <input name="supplier_po" value="${esc(c.supplier_po)}" /></label>
+    <label>Supplier PO Reference <input name="supplier_reference" value="${esc(c.supplier_reference)}"
+      placeholder="supplier's order / confirmation no." /></label>
     <label>Invoice <input name="invoice_number" value="${esc(c.invoice_number)}" /></label>
     <label>Customer order (PO) <input name="customer_po" value="${esc(c.customer_po)}" /></label>
     <label>Quantity affected <input name="quantity_affected" value="${esc(c.quantity_affected)}" placeholder="e.g. 50 kg" /></label>
@@ -302,8 +331,7 @@ export function complaintFields(master: MasterData, lists: Lists, c: Partial<Com
       <label><input type="checkbox" name="return_expected" ${c.return_expected ? "checked" : ""} /> Return of goods expected</label>
       <label><input type="checkbox" name="retained_sample" ${c.retained_sample ? "checked" : ""} /> Retained sample checked</label>
     </div>
-    <label class="wide">Possible causes <textarea name="possible_causes" rows="3">${esc(c.possible_causes)}</textarea></label>
-    <label class="wide">Root cause (confirmed) <textarea name="root_cause" rows="2">${esc(c.root_cause)}</textarea></label>
+    <!-- Possible causes and root cause are filled in step 3 of the record only. -->
     ${
       c.id
         ? `<label class="wide">Effectiveness check <textarea name="effectiveness_check" rows="2">${esc(c.effectiveness_check)}</textarea></label>
@@ -317,27 +345,36 @@ export function complaintFields(master: MasterData, lists: Lists, c: Partial<Com
 }
 
 /**
- * Linked drop-downs: customer -> products this customer bought -> batches of that
- * product delivered to this customer. Choosing a batch fills invoice and PO.
+ * Linked drop-downs. With a customer: products this customer bought -> batches delivered
+ * to them; choosing a batch fills invoice and customer PO. With no customer (internal
+ * record): all products -> batches received from suppliers. In both cases the batch's
+ * supplier receipt fills Supplier and our Purchase Order No.
  */
 export function wireLinkedDropdowns(form: HTMLFormElement, master: MasterData) {
   let sales: Sale[] = [];
+  let purchases: Purchase[] = [];
+  const purchasesLoaded = api.purchases().then((p) => (purchases = p)).catch(() => (purchases = []));
   const field = <T extends HTMLElement>(name: string) => form.elements.namedItem(name) as T;
   const customer = field<HTMLSelectElement>("customer_id");
   const product = field<HTMLSelectElement>("product_code");
   const batch = field<HTMLSelectElement>("batch_number");
 
   const fillProducts = (selected = "") => {
-    const codes = [...new Set(sales.map((s) => s.product_code))];
+    const codes = customer.value ? [...new Set(sales.map((s) => s.product_code))] : master.products.map((p) => p.code);
+    if (selected && !codes.includes(selected)) codes.push(selected);
+    const nameOf = (code: string) => master.products.find((p) => p.code === code)?.name ?? code;
+    codes.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
     const names = codes.map((code) => `${code} – ${master.products.find((p) => p.code === code)?.name ?? ""}`);
     product.innerHTML = `<option value="">No product (service complaint)</option>${options(codes, selected, names)}`;
   };
 
   const fillBatches = (selected = "") => {
+    if (!customer.value) return fillReceivedBatches(selected);
     const lines = sales
       .filter((s) => s.product_code === product.value)
       .sort((a, b) => b.date.localeCompare(a.date));
-    const unique = [...new Map(lines.map((s) => [s.batch_number, s])).values()];
+    const unique = [...new Map(lines.map((s) => [s.batch_number, s])).values()]
+      .sort((a, b) => a.batch_number.localeCompare(b.batch_number));
     const values = unique.map((s) => s.batch_number);
     const labels = unique.map((s) => `${s.batch_number} · delivered ${formatDate(s.date)} · ${s.invoice_number}`);
     if (selected && !values.includes(selected)) {
@@ -351,7 +388,34 @@ export function wireLinkedDropdowns(form: HTMLFormElement, master: MasterData) {
     )}`;
   };
 
+  /** No customer: batches of this product received from suppliers, newest first. */
+  const fillReceivedBatches = (selected = "") => {
+    const lines = purchases.filter((p) => p.product_code === product.value);
+    const unique = [...new Map(lines.map((p) => [p.batch_number, p])).values()]
+      .sort((a, b) => a.batch_number.localeCompare(b.batch_number));
+    const values = unique.map((p) => p.batch_number);
+    const labels = unique.map((p) => `${p.batch_number} · ${p.po_number} · ${p.supplier_name} · ${formatDate(p.date)}`);
+    if (selected && !values.includes(selected)) {
+      values.push(selected);
+      labels.push(`${selected} (not found in supplier receipts)`);
+    }
+    batch.innerHTML = `<option value="">${product.value ? "Choose batch…" : "Choose product first"}</option>${options(
+      values,
+      selected,
+      labels,
+    )}`;
+  };
+
+  /** The supplier receipt of the batch fills Supplier and our Purchase Order No. */
+  const fillFromReceipt = () => {
+    const receipt = purchases.find((p) => p.batch_number === batch.value);
+    if (!receipt) return;
+    field<HTMLSelectElement>("supplier_id").value = receipt.supplier_id;
+    field<HTMLInputElement>("supplier_po").value = receipt.po_number;
+  };
+
   const fillFromBatch = () => {
+    fillFromReceipt();
     const sale = sales
       .filter((s) => s.product_code === product.value && s.batch_number === batch.value)
       .sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -361,6 +425,7 @@ export function wireLinkedDropdowns(form: HTMLFormElement, master: MasterData) {
   };
 
   const loadCustomer = async (productCode = "", batchNumber = "") => {
+    await purchasesLoaded;
     sales = customer.value ? await api.sales(customer.value) : [];
     fillProducts(productCode);
     fillBatches(batchNumber);
@@ -376,7 +441,7 @@ export function wireLinkedDropdowns(form: HTMLFormElement, master: MasterData) {
   batch.addEventListener("change", fillFromBatch);
 
   // Edit page: start with the saved values.
-  if (customer.value) void loadCustomer(product.dataset.value, batch.dataset.value);
+  void loadCustomer(product.dataset.value, batch.dataset.value);
 
   /** Put values (e.g. from the AI) into the form, keeping the drop-downs linked. */
   const fill = async (fields: Record<string, string>) => {
@@ -384,6 +449,8 @@ export function wireLinkedDropdowns(form: HTMLFormElement, master: MasterData) {
       const el = form.elements.namedItem(name) as HTMLInputElement | null;
       if (el && value && !["customer_id", "product_code", "batch_number"].includes(name)) el.value = value;
     }
+    // A supplier / PO the AI read in the text wins over the one from the batch receipt.
+    const keep = { supplier_id: fields.supplier_id, supplier_po: fields.supplier_po };
     if (fields.customer_id) customer.value = fields.customer_id;
     if (fields.customer_id || !sales.length) await loadCustomer(fields.product_code, fields.batch_number);
     else {
@@ -391,6 +458,8 @@ export function wireLinkedDropdowns(form: HTMLFormElement, master: MasterData) {
       fillBatches(fields.batch_number ?? batch.value);
     }
     if (fields.batch_number) fillFromBatch();
+    if (keep.supplier_id) field<HTMLSelectElement>("supplier_id").value = keep.supplier_id;
+    if (keep.supplier_po) field<HTMLInputElement>("supplier_po").value = keep.supplier_po;
   };
   return { fill };
 }

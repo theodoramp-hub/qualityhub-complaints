@@ -6,3 +6,4 @@ python-dotenv
 python-multipart
 extract-msg
 openpyxl
+pypdf

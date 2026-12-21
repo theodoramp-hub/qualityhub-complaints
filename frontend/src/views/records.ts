@@ -7,6 +7,21 @@ import { badge, esc, formatDate, options } from "../ui";
 // Filters are kept in memory so they stay when you come back to the dashboard.
 const filters = { q: "", type: "", status: "", category: "", severity: "", overdue: "" };
 
+// Click a column title to sort by it; click again to reverse. Kept like the filters.
+const COLS: [string, string, (c: Complaint) => string | number][] = [
+  ["id", "No.", (c) => c.id],
+  ["type", "Type", (c) => c.report_type],
+  ["received", "Received", (c) => c.received_date],
+  ["customer", "Customer", (c) => c.customer_name || ""],
+  ["product", "Product / batch", (c) => `${c.product_name} ${c.batch_number}`],
+  ["category", "Category", (c) => c.category],
+  ["severity", "Severity", (c) => c.severity],
+  ["status", "Status", (c) => c.status],
+  ["actions", "Actions", (c) => c.overdue_actions * 1000 + c.actions.filter((a) => a.status === "Open").length],
+];
+const sort = { key: "received", dir: -1 };
+let lastRows: Complaint[] = [];
+
 export async function renderRecords(app: HTMLElement): Promise<void> {
   const [stats, lists] = await Promise.all([api.stats(), api.lists()]);
   app.innerHTML = `
@@ -30,10 +45,7 @@ export async function renderRecords(app: HTMLElement): Promise<void> {
     </form>
 
     <table class="table">
-      <thead><tr>
-        <th>No.</th><th>Type</th><th>Received</th><th>Customer</th><th>Product / batch</th>
-        <th>Category</th><th>Severity</th><th>Status</th><th>Actions</th>
-      </tr></thead>
+      <thead><tr id="sort-head"></tr></thead>
       <tbody id="rows"></tbody>
     </table>`;
 
@@ -48,6 +60,19 @@ export async function renderRecords(app: HTMLElement): Promise<void> {
     filters.overdue = fd.get("overdue") ? "true" : "";
     renderRows(app, await api.listComplaints(filters));
   };
+  const head = app.querySelector<HTMLTableRowElement>("#sort-head")!;
+  const drawHead = () => {
+    head.innerHTML = COLS.map(([key, label]) =>
+      `<th class="sortable" data-key="${key}" title="Click to sort">${label} ${sort.key === key ? (sort.dir > 0 ? "▲" : "▼") : ""}</th>`).join("");
+    head.querySelectorAll<HTMLTableCellElement>("th").forEach((th) =>
+      th.addEventListener("click", () => {
+        sort.dir = sort.key === th.dataset.key ? -sort.dir : 1;
+        sort.key = th.dataset.key!;
+        drawHead();
+        renderRows(app, lastRows);
+      }));
+  };
+  drawHead();
   form.addEventListener("input", reload);
   form.addEventListener("submit", (e) => e.preventDefault());
   await reload();
@@ -56,6 +81,12 @@ export async function renderRecords(app: HTMLElement): Promise<void> {
 function renderRows(app: HTMLElement, complaints: Complaint[]): void {
   const tbody = app.querySelector<HTMLTableSectionElement>("#rows");
   if (!tbody) return; // the user already left the dashboard
+  lastRows = complaints;
+  const value = COLS.find(([key]) => key === sort.key)![2];
+  complaints = [...complaints].sort((a, b) => {
+    const x = value(a), y = value(b);
+    return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y))) * sort.dir;
+  });
   if (complaints.length === 0) {
     tbody.innerHTML = `<tr><td colspan="9" class="empty">No complaints match these filters.</td></tr>`;
     return;

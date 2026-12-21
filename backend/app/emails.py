@@ -27,7 +27,46 @@ def _html_to_text(html: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", unescape(text)).strip()
 
 
+MAX_ATTACHMENT_TEXT = 4000  # characters per attachment given to the AI (keeps the cost low)
+
+
+def attachment_texts(filename: str, content: bytes) -> str:
+    """Text of the email's own attachments (PDF, .txt), so the AI reads them too."""
+    from .attachments import _email_attachments  # here, to avoid a circular import
+
+    parts = []
+    for name, data in _email_attachments(filename, content):
+        ext = name.lower().rsplit(".", 1)[-1]
+        text = ""
+        if ext == "pdf":
+            try:
+                import io
+
+                from pypdf import PdfReader
+                text = "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(data)).pages[:5])
+                if len(text.strip()) < 20:
+                    text = "(no text in this PDF: probably a scan, so the AI cannot read it)"
+            except ImportError:
+                text = "(PDF text not read: run 'pip install pypdf' in the backend)"
+            except Exception:
+                text = "(PDF could not be read: maybe a scan)"
+        elif ext == "txt":
+            text = data.decode("utf-8-sig", "replace")
+        else:
+            text = "(attached file, not read by the AI)"
+        parts.append(f"--- Attachment: {name} ---\n{text.strip()[:MAX_ATTACHMENT_TEXT]}")
+    return "\n\n".join(parts)
+
+
 def read_email_file(filename: str, content: bytes) -> EmailText:
+    mail = _read_email_file(filename, content)
+    extra = attachment_texts(filename, content) if filename.lower().endswith((".eml", ".msg")) else ""
+    if extra:
+        mail.body = f"{mail.body}\n\n{extra}"
+    return mail
+
+
+def _read_email_file(filename: str, content: bytes) -> EmailText:
     name = filename.lower()
     if name.endswith(".eml"):
         msg = email.message_from_bytes(content, policy=policy.default)
@@ -59,7 +98,9 @@ def read_email_file(filename: str, content: bytes) -> EmailText:
             )
         finally:
             msg.close()
-    raise EmailFileError("Please drop an email file (.eml or .msg).")
+    if name.endswith(".txt"):  # a typed report (non-conformity, health & safety)
+        return EmailText(sender="", to="", subject="", date="", body=content.decode("utf-8-sig", "replace").strip())
+    raise EmailFileError("Please drop an email (.eml or .msg) or a typed report (.txt).")
 
 
 class EmailPreviews:
@@ -107,6 +148,7 @@ class EmailPreviews:
             "Complaint Reference": c.id, "Product Name": c.product_name, "Batch Number": c.batch_number,
             "Customer Name": c.customer_name or c.contact_name, "Contact Name": c.contact_name,
             "Supplier Name": c.supplier_name, "Supplier Order Number": c.supplier_po,
+            "Purchase Order No": c.supplier_po, "Supplier PO Reference": c.supplier_reference,
             "Our Order Number": c.our_order_number, "Quantity Affected": c.quantity_affected,
             "Complaint Description": c.description, "Root Cause": c.root_cause or c.cause,
             "Closure Notes": c.closure_notes, "Sender Name": qa_admin["name"],

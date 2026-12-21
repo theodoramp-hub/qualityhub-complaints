@@ -1,6 +1,6 @@
 // One record: details, edit, AI suggestions, actions, approval gates, email previews.
 import { api } from "../api";
-import { canEditRecords, currentUser } from "../session";
+import { canEditRecords, currentUser, isAdmin } from "../session";
 import type { Complaint, EmailTemplate, GateState, Lists, MasterData, Suggestion } from "../types";
 import { badge, esc, formData, formatDate, options, toast, today } from "../ui";
 import { complaintFields, similarHtml, toInput, wireLinkedDropdowns } from "./complaintForm";
@@ -46,11 +46,12 @@ function templateOptions(all: EmailTemplate[], selected: string): string {
 }
 
 function teamOptions(master: MasterData, selected = ""): string {
-  const departments = [...new Set(master.team.map((t) => t.department))];
+  const departments = [...new Set(master.team.map((t) => t.department))].sort((a, b) => a.localeCompare(b));
   return departments
     .map(
       (d) => `<optgroup label="${esc(d)}">${master.team
         .filter((t) => t.department === d)
+        .sort((a, b) => a.name.localeCompare(b.name))
         .map((t) => `<option value="${esc(t.name)}" ${t.name === selected ? "selected" : ""}>${esc(t.name)} – ${esc(t.title ?? t.role)}</option>`)
         .join("")}</optgroup>`,
     )
@@ -156,7 +157,10 @@ function draw(ctx: Context, c: Complaint): void {
     <a href="#/records" class="back">← Back to records</a>
     <div class="title-row">
       <h1>${esc(c.id)} ${badge(c.status)} ${badge(c.severity)}</h1>
-      <div class="btn-row"><a class="btn btn-light" href="#/report/${esc(c.id)}">E04 report</a></div>
+      <div class="btn-row"><a class="btn btn-light" href="#/report/${esc(c.id)}">E04 report</a>
+        ${!closed && qa ? `<button type="button" class="btn btn-light" id="close-duplicate">Close as duplicate</button>` : ""}
+        ${isAdmin() || currentUser()?.role === "QA Manager" ? `<button type="button" class="btn btn-danger" id="delete-record">Delete record</button>` : ""}</div>
+      ${c.duplicate_of ? `<p class="rejected">Closed as duplicate of <a href="#/complaint/${esc(c.duplicate_of)}">${esc(c.duplicate_of)}</a>.</p>` : ""}
     </div>
     ${stepTracker(c)}
 
@@ -177,7 +181,8 @@ function draw(ctx: Context, c: Complaint): void {
         <dt>Batch no.</dt><dd>${dash(c.batch_number)}</dd>
         <dt>Supplier</dt><dd>${dash(c.supplier_name)}</dd>
         ${c.customer_id ? `<dt>Customer</dt><dd>${esc(c.customer_name)} (${esc(c.customer_id)})</dd>` : ""}
-        <dt>Supplier order no.</dt><dd>${dash(c.supplier_po)}</dd>
+        <dt>Purchase Order No (ours)</dt><dd>${dash(c.supplier_po)}</dd>
+        <dt>Supplier PO Reference</dt><dd>${dash(c.supplier_reference)}</dd>
         <dt>Our order no. / invoice</dt><dd>${dash(c.our_order_number)} / ${dash(c.invoice_number)}</dd>
         <dt>Customer order (PO)</dt><dd>${dash(c.customer_po)}</dd>
         <dt>Date of occurrence</dt><dd>${formatDate(c.occurred_on) || "–"}</dd>
@@ -211,8 +216,10 @@ function draw(ctx: Context, c: Complaint): void {
             <td>${esc(a.description)}${a.status === "Cancelled" ? `<br><small>Cancelled: ${esc(a.cancel_reason ?? "")}</small>` : ""}</td>
             <td>${esc(a.responsible)}</td><td>${formatDate(a.due_date)}</td>
             <td>${!editable ? ""
-              : planUnsigned ? `<button class="btn btn-small btn-light remove-action" data-id="${a.id}">Remove</button>`
-              : a.status === "Open" ? `<button class="btn btn-small btn-light cancel-action" data-id="${a.id}">Cancel action</button>` : ""}</td></tr>`).join("")}</tbody>
+              : a.status !== "Open" ? ""
+              : `<button class="btn btn-small btn-light edit-action" data-id="${a.id}">Edit</button>
+                 ${planUnsigned ? `<button class="btn btn-small btn-light remove-action" data-id="${a.id}">Remove</button>`
+                   : `<button class="btn btn-small btn-light cancel-action" data-id="${a.id}">Cancel action</button>`}`}</td></tr>`).join("")}</tbody>
       </table>
       ${
         closed || !qa
@@ -281,7 +288,7 @@ function draw(ctx: Context, c: Complaint): void {
                 <label>What was done <small class="muted">(Tab = use the grey suggestion)</small>
                   <textarea name="action_taken" rows="2" required minlength="3" data-tab-fill="${esc(`Done as planned: ${a.description}`)}"
                   placeholder="${esc(`Done as planned: ${a.description}`)}">${esc(a.action_taken)}</textarea></label>
-                <label>Completion date <input type="date" name="completed_on" value="${today()}" max="${today()}" required></label>
+                <label>Completion date <small>(today or earlier)</small> <input type="date" name="completed_on" value="${today()}" required></label>
                 <div class="ev-box wide"><strong>Evidence</strong> <small class="muted">(tick attachments, or add new files)</small>
                   <div class="ev-pick" data-id="${a.id}"></div>
                   <input type="file" multiple class="ev-files"></div>
@@ -557,6 +564,49 @@ function draw(ctx: Context, c: Complaint): void {
       update(api.removeAction(c.id, Number(btn.dataset.id)), "Action removed.");
     }),
   );
+  app.querySelector("#delete-record")?.addEventListener("click", async () => {
+    if (!confirm(`Delete ${c.id} completely? The record and all its files are removed. This cannot be undone.\n` +
+      "Only one line stays in the Audit trail. For a double entry, 'Close as duplicate' keeps the record instead.")) return;
+    const reason = prompt("Why is it deleted? (e.g. entered by mistake)");
+    if (!reason?.trim()) return;
+    try {
+      await api.deleteRecord(c.id, reason.trim());
+      toast(`${c.id} deleted. One line was kept in the Audit trail.`);
+      location.hash = "#/records";
+    } catch (err) {
+      toast((err as Error).message, "error");
+    }
+  });
+  app.querySelector("#close-duplicate")?.addEventListener("click", () => {
+    const original = prompt("This record was entered twice. Number of the ORIGINAL record (e.g. CC-2026-0001):");
+    if (!original?.trim()) return;
+    const reason = prompt("Why is it a duplicate? (The record is kept and closed, not deleted.)");
+    if (!reason?.trim()) return;
+    update(api.closeAsDuplicate(c.id, original.trim(), reason.trim()), "Record closed as duplicate.");
+  });
+  // Edit an open action (wording, responsible, date). Every change is logged in the history.
+  app.querySelectorAll<HTMLButtonElement>(".edit-action").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const a = c.actions.find((x) => x.id === Number(btn.dataset.id));
+      const row = btn.closest("tr");
+      if (!a || !row) return;
+      row.innerHTML = `<td>${a.id}</td><td>${esc(a.type)}</td>
+        <td><input class="ea-desc" value="${esc(a.description)}" minlength="3" /></td>
+        <td><select class="ea-person">${teamOptions(master, a.responsible)}</select></td>
+        <td><input type="date" class="ea-due" value="${esc(a.due_date ?? "")}" /></td>
+        <td><button class="btn btn-small ea-save">Save</button> <button class="btn btn-small btn-light ea-cancel">Cancel</button></td>`;
+      row.querySelector(".ea-cancel")!.addEventListener("click", () => draw(ctx, c));
+      row.querySelector(".ea-save")!.addEventListener("click", () => {
+        const description = row.querySelector<HTMLInputElement>(".ea-desc")!.value.trim();
+        if (description.length < 3) return toast("Please describe the action.", "error");
+        update(api.updateAction(c.id, a.id, {
+          description,
+          responsible: row.querySelector<HTMLSelectElement>(".ea-person")!.value,
+          due_date: row.querySelector<HTMLInputElement>(".ea-due")!.value || a.due_date,
+        }), `Action ${a.id} changed (logged in the history).`);
+      });
+    }),
+  );
   app.querySelectorAll<HTMLButtonElement>(".cancel-action").forEach((btn) =>
     btn.addEventListener("click", () => {
       const reason = prompt(`Why is action ${btn.dataset.id} cancelled? (The plan is already approved, so it stays on the record as cancelled.)`);
@@ -654,8 +704,10 @@ function gateHtml(c: Complaint, gate: "plan" | "closure", title: string, closed:
     <h3>${title} ${state.approved ? badge("Done") : ""}</h3>
     <p class="muted small">Signed by: ${state.chain.map(esc).join(" → ")}
       ${!closed && !state.approved && !state.signed.length && canEditRecords()
-        ? `<button type="button" class="btn btn-small btn-light change-approvers" data-gate="${gate}">Change</button>` : ""}</p>
+        ? `<button type="button" class="btn btn-small btn-light change-approvers" data-gate="${gate}">Change who signs</button>` : ""}</p>
+    ${!closed && !state.approved && state.signed.length ? `<p class="muted small">Who signs can be changed only before the first signature.</p>` : ""}
     <form class="approver-form hidden" data-gate="${gate}">
+      <p class="muted small">Untick a role to skip it on this record only (e.g. untick QA Manager), then click Save approvers.</p>
       ${allRoles.map((r) => `<label class="check"><input type="checkbox" value="${esc(r)}" ${state.chain.includes(r) ? "checked" : ""}> ${esc(r)}</label>`).join("")}
       <button class="btn btn-small">Save approvers</button>
     </form>

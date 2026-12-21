@@ -48,7 +48,8 @@ export async function renderReport(app: HTMLElement, id: string): Promise<void> 
         ${row("Batch no. / reference no.", esc(c.batch_number))}
         ${row("Supplier", esc(c.supplier_name))}
         ${row("Customer", esc(c.customer_name))}
-        ${row("Supplier order no.", esc(c.supplier_po))}
+        ${row(`${esc(settings.company_name)} Purchase Order No`, esc(c.supplier_po))}
+        ${row("Supplier PO Reference", esc(c.supplier_reference))}
         ${row(`${esc(settings.company_name)} order no.`, esc(c.our_order_number))}
         ${row("Date of occurrence", formatDate(c.occurred_on))}
         ${row("Quantity affected", esc(c.quantity_affected))}

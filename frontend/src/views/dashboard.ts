@@ -38,7 +38,7 @@ export async function renderDashboard(app: HTMLElement): Promise<void> {
   const departments = [...new Set(master.team.map((t) => t.department))].sort();
   app.innerHTML = `
     <div class="page-head">
-      <div><h1>Dashboard <span class="pill">${esc(summary.source)}</span></h1>
+      <div><h1>Complaints, Non-conformities &amp; H&amp;S dashboard <span class="pill">${esc(summary.source)}</span></h1>
         <p class="muted">Overview and priorities</p></div>
       <a href="#/new" class="btn btn-big">${hasDraft() ? "Continue draft record" : "+ New record"}</a>
     </div>
@@ -143,10 +143,10 @@ function dashBody(records: Complaint[], all: Complaint[], summary: MasterSummary
           <h2 class="h-ico">${icon("mail")} Waiting for replies <span class="count">${replies.length}</span>
             ${dueReplies ? `<span class="overdue">${dueReplies} to chase</span>` : ""}</h2>
           ${replies.map(({ c, f }) => `<a class="my-item" href="#/complaint/${esc(c.id)}">
-              <strong>${esc(c.id)}</strong> ${esc({ supplier: "Supplier", customer: "Customer", other: "Other" }[f.kind])}: ${esc(f.to)}
-              <small>${f.is_due ? '<span class="overdue">No reply: send a reminder</span>' : `reply by ${formatDate(f.reply_by)}`}
-              ${qaView && f.owner !== me.name ? ` · ${esc(f.owner)}` : ""}</small></a>`).join("")
-            || '<p class="muted">No emails waiting for a reply.</p>'}
+              <span class="box"></span><span>${esc({ supplier: "Supplier", customer: "Customer", other: "Other" }[f.kind])} reply
+              <br><small class="muted">${esc(c.id)} · ${esc(f.to)}${qaView && f.owner !== me.name ? ` · ${esc(f.owner)}` : ""}</small></span>
+              ${f.is_due ? '<span class="due due-late">Send reminder</span>' : `<span class="due due-soon">by ${formatDate(f.reply_by)}</span>`}</a>`).join("")
+            || '<p class="empty">No emails waiting for a reply.</p>'}
         </div>
         <div class="panel">
           <h2 class="h-ico">${icon("shield")} My approvals <span class="count">${myApprovals.length}</span></h2>

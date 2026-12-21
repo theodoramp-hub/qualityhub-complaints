@@ -91,6 +91,19 @@ class MasterData:
         """A batch number tells us which purchase (supplier PO) it came from."""
         return self._find(self.purchases, "batch_number", batch)
 
+    def purchase_by_po(self, po: str, product_code: str = "") -> Optional[dict]:
+        """Our purchase order to a supplier (same product first, if one is given)."""
+        lines = [p for p in self.purchases if p["po_number"].lower() == po.strip().lower()]
+        same = [p for p in lines if p["product_code"] == product_code]
+        return (same or lines or [None])[0]
+
+    def purchases_list(self, product_code: str = "") -> list[dict]:
+        """Supplier receipts (newest first) with the supplier name, for the batch drop-down."""
+        rows = [p for p in self.purchases if not product_code or p["product_code"] == product_code]
+        names = {s["id"]: s["name"] for s in self.suppliers}
+        return sorted(({**p, "supplier_name": names.get(p["supplier_id"], "")} for p in rows),
+                      key=lambda p: p["date"], reverse=True)
+
     def supplier_for_batch(self, batch: str) -> Optional[dict]:
         purchase = self.purchase_for_batch(batch)
         return self.supplier(purchase["supplier_id"]) if purchase else None

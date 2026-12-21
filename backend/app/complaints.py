@@ -127,14 +127,32 @@ class ComplaintService:
         c.product_name = product["name"] if product else ""
         c.sector = self._sector(customer, product)
 
-        # The batch tells us the purchase (supplier + supplier PO).
+        # The batch (or our purchase order) tells us the purchase: supplier + our PO.
+        # A value the person typed or chose wins; empty boxes are filled from our data.
+        if before and c.batch_number != before.batch_number:
+            if c.supplier_id == before.supplier_id:
+                c.supplier_id = ""  # batch changed: find the supplier again
+            if c.supplier_po == before.supplier_po:
+                c.supplier_po = ""
         purchase = self.master.purchase_for_batch(c.batch_number) if c.batch_number else None
-        supplier = self.master.supplier(purchase["supplier_id"]) if purchase else None
+        if not purchase and c.supplier_po:
+            purchase = self.master.purchase_by_po(c.supplier_po, c.product_code)
+        if purchase and not c.product_code:
+            c.product_code = purchase["product_code"]
+            product = self.master.product(c.product_code)
+            c.product_name = product["name"] if product else ""
+            c.sector = self._sector(customer, product)
+        supplier = self.master.supplier(c.supplier_id) if c.supplier_id else None
+        if c.supplier_id and not supplier:
+            raise RuleError(f"Supplier {c.supplier_id} is not in the supplier list.")
+        if not supplier and purchase:
+            supplier = self.master.supplier(purchase["supplier_id"])
         if not supplier and product:
             supplier = self.master.supplier(product["supplier_id"])
         c.supplier_id = supplier["id"] if supplier else ""
         c.supplier_name = supplier["name"] if supplier else ""
-        c.supplier_po = purchase["po_number"] if purchase else ""
+        c.supplier_po = c.supplier_po.strip() or (purchase["po_number"] if purchase else "")
+        c.supplier_reference = c.supplier_reference.strip()
 
         # The invoice (or customer + batch) tells us our sales order.
         sale = self.master.find_sale(c.customer_id, c.invoice_number, c.batch_number)
@@ -174,6 +192,30 @@ class ComplaintService:
         self._save(complaints)
         return complaint
 
+    def close_as_duplicate(self, complaint_id: str, original_id: str, reason: str, person_name: str) -> Complaint:
+        """A record entered twice: close it, pointing to the original. It is kept (audit trail)."""
+        complaints = self._load()
+        c = self._find(complaints, complaint_id)
+        original_id = original_id.strip().upper()
+        if c.status == "Closed":
+            raise RuleError("This record is already closed.")
+        if original_id == c.id:
+            raise RuleError("A record cannot be a duplicate of itself.")
+        if not any(x.id == original_id for x in complaints):
+            raise RuleError(f"Record {original_id} was not found. Please check the number.")
+        if not reason.strip():
+            raise RuleError("Please write why this record is a duplicate.")
+        for a in c.actions:
+            if a.status == "Open":
+                a.status, a.cancel_reason = "Cancelled", f"Record closed as duplicate of {original_id}"
+        c.duplicate_of = original_id
+        c.status = "Closed"
+        c.closed_on = date.today()
+        c.approved_by = person_name
+        c.closure_notes = f"Duplicate of {original_id}: {reason.strip()}"
+        self._save(complaints)
+        return c
+
     def confirm_severity(self, complaint_id: str, severity: str, person_name: str) -> Complaint:
         """QA confirms (or changes) the severity class. The AI only suggests."""
         if severity not in SEVERITIES:
@@ -205,6 +247,13 @@ class ComplaintService:
         c.history.append(HistoryEntry(at=datetime.now(), by=person.get("name", ""), role=person.get("role", ""),
                                       event=event, detail=detail))
         self._save(complaints)
+        return c
+
+    def delete(self, complaint_id: str) -> Complaint:
+        """Remove a record entered by mistake. The caller keeps an audit line (deletions file)."""
+        complaints = self._load()
+        c = self._find(complaints, complaint_id)
+        self._save([x for x in complaints if x.id != complaint_id])
         return c
 
     def set_approvers(self, complaint_id: str, gate: str, roles: list[str]) -> Complaint:

@@ -20,6 +20,18 @@ COLUMNS = {
     "batches": {"ItemCode", "BatchNo", "ReceivedDate", "ExpiryDate"},
     "sectors": {"CustomerCode", "Sector"},
 }
+# SAP's "Export to Excel" may rename a column to its screen caption (e.g. ItemCode -> "Item No.").
+ALIASES = {"itemno": "ItemCode", "itemnumber": "ItemCode", "itemdescription": "ItemName",
+           "batchnumber": "BatchNo", "batch": "BatchNo", "documentnumber": "InvoiceNo"}
+
+
+def _canonical(name: str) -> str:
+    """Our column name for a header, ignoring capitals, spaces, dots and underscores."""
+    key = "".join(ch for ch in name.lower() if ch.isalnum())
+    known = {"".join(ch for ch in c.lower() if ch.isalnum()): c for c in set().union(*COLUMNS.values())}
+    return known.get(key) or ALIASES.get(key) or name
+
+
 NAMES = {"sales": "Sales deliveries", "purchases": "Supplier receipts", "items": "Item master",
          "batches": "Batch traceability", "sectors": "Customer sectors"}
 
@@ -54,13 +66,27 @@ def read_table(filename: str, content: bytes) -> list[dict]:
         rows = list(csv.reader(io.StringIO(text), dialect))
     elif name.endswith((".xlsx", ".xlsm")):
         from openpyxl import load_workbook
-        ws = load_workbook(io.BytesIO(content), read_only=True, data_only=True).worksheets[0]
-        rows = [list(r) for r in ws.iter_rows(values_only=True)]
+        book = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+        sheets = []
+        for ws in book.worksheets:
+            ws.reset_dimensions()  # some exports store a wrong sheet size: read every row and column
+            sheets.append([list(r) for r in ws.iter_rows(values_only=True)])
+        found: list[str] = []
+        for rows in sheets:  # the query result may not be on the first sheet
+            try:
+                return _rows_with_header(filename, rows)
+            except ImportError_ as e:
+                found.append(str(e))
+        raise ImportError_(found[0] if found else f"{filename}: the file is empty.")
     else:
         raise ImportError_(f"{filename}: please upload Excel (.xlsx) or CSV.")
+    return _rows_with_header(filename, rows)
+
+
+def _rows_with_header(filename: str, rows: list[list]) -> list[dict]:
     known = set().union(*COLUMNS.values())
     for i, r in enumerate(rows[:15]):  # SAP exports may have a title row or two
-        head = [_text(c) for c in r]
+        head = [_canonical(_text(c)) for c in r]
         if len(known.intersection(head)) >= 2:
             return [dict(zip(head, (_text(c) if not isinstance(c, (int, float)) else c for c in row)))
                     for row in rows[i + 1:] if any(c not in (None, "") for c in row)]
@@ -169,7 +195,9 @@ def import_files(files: list[tuple[str, bytes]], team: list[dict]) -> tuple[dict
         rows = read_table(name, content)
         kind = detect(rows)
         if not kind:
-            raise ImportError_(f"{name}: columns do not match any of the 5 QualityHub queries.")
+            cols = ", ".join(c for c in (rows[0] if rows else {}) if c and c != "#") or "none"
+            raise ImportError_(f"{name}: columns do not match any of the 5 QualityHub queries. "
+                               f"Columns found: {cols}.")
         tables[kind] = rows
     data, warnings = build(tables, team)
     counts = {NAMES[k]: len(v) for k, v in tables.items()}
