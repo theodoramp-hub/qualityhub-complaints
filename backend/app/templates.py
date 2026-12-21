@@ -39,6 +39,11 @@ PLACEHOLDERS = {
     "Approval Step": "Action plan or closure",
     "Approver Role": "QA Admin / QA Manager / Director",
     "Sender Name": "QA Admin who sends the email",
+    "Original Subject": "Subject of the email that waits for a reply (follow-ups)",
+    "Sent Date": "Date that email was sent (follow-ups)",
+    "Reply By": "Date the reply is expected (follow-ups)",
+    "Waiting For": "Who has not replied yet (follow-ups)",
+    "Reminders Sent": "How many reminders were sent (follow-ups)",
     "Recipient Name": "Person the email is written to (Draft email of an action or of step 8)",
     "Company": "Company name from Settings",
 }
@@ -178,6 +183,31 @@ DEFAULT_TEMPLATES: list[dict] = [
             "we have completed our investigation.\n\n"
             "Root cause: [Root Cause]\n\nActions taken:\n[Actions Taken]\n\n[Closure Notes]\n\n"
             "Thank you for bringing this matter to our attention." + _SIGN
+        ),
+    },
+    {
+        "key": "followup_reminder", "audience": "followup", "name": "Reminder: no reply yet",
+        "when": "A supplier, customer or other company has not replied by the reply-by date (sent by a person)",
+        "to": "The person the first email went to; same copies",
+        "subject": "REMINDER - [Original Subject]",
+        "body": (
+            "Dear [Recipient Name],\n\n"
+            "On [Sent Date] we sent you our email \"[Original Subject]\" about our record [Complaint Reference] "
+            "([Product Name], Batch No. [Batch Number]). We have not received your reply yet.\n\n"
+            "Could you please reply by [Reply By]?\n\nThank you in advance." + _SIGN
+        ),
+    },
+    {
+        "key": "followup_due", "audience": "internal", "name": "Chase a missing reply (internal, automatic)",
+        "when": "Automatically, when an external email has no reply by its reply-by date",
+        "to": "The person who sent the email; QA Manager in cc after the set number of reminders",
+        "subject": "Waiting for a reply: [Complaint Reference] - [Original Subject]",
+        "body": (
+            "Dear [Recipient Name],\n\n"
+            "[Waiting For] has not replied to the email \"[Original Subject]\" sent on [Sent Date] "
+            "(record [Complaint Reference]). The reply was expected by [Reply By]. Reminders sent so far: [Reminders Sent].\n\n"
+            "Please open the record in QualityHub and send a reminder (a draft is ready), "
+            "or mark the reply as received." + _SIGN
         ),
     },
     {

@@ -128,6 +128,13 @@ DEFAULT_SETTINGS = {
     "supplier_cc_directors": True,
     "supplier_cc_qa_mailbox": True,
     "supplier_cc_extra": "",
+    # Follow-up rules (Administrator or QA Manager): days to wait for a reply before the sender is
+    # reminded to chase, how often to repeat, and when the QA Manager is copied.
+    "followup_supplier_days": 3,
+    "followup_customer_days": 3,
+    "followup_other_days": 3,
+    "followup_repeat_days": 3,
+    "followup_escalate_after": 2,
 }
 
 
@@ -153,6 +160,14 @@ class SettingsIn(BaseModel):
     supplier_cc_extra: str = ""
 
 
+class FollowUpRulesIn(BaseModel):
+    followup_supplier_days: int = Field(ge=1, le=60)
+    followup_customer_days: int = Field(ge=1, le=60)
+    followup_other_days: int = Field(ge=1, le=60)
+    followup_repeat_days: int = Field(ge=1, le=60)
+    followup_escalate_after: int = Field(ge=1, le=10)
+
+
 class SettingsService:
     def __init__(self, store: JsonStore):
         self.store = store
@@ -170,6 +185,11 @@ class SettingsService:
             bad = [e for e in split_emails(extra) if not re.match(EMAIL, e)]
             if bad:
                 raise RuleError_(f"Extra copy for {label}: '{bad[0]}' is not an email address.")
+        settings = {**self.get(), **data.model_dump()}
+        self.store.save(settings)
+        return settings
+
+    def save_follow_up_rules(self, data: FollowUpRulesIn) -> dict:
         settings = {**self.get(), **data.model_dump()}
         self.store.save(settings)
         return settings

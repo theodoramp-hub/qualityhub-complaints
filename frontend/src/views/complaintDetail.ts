@@ -63,6 +63,42 @@ function addDays(days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** External emails waiting for a reply: date (= reminder date), reminders, and what to do. */
+function followUpsHtml(c: Complaint, qa: boolean, me: string): string {
+  const items = c.follow_ups ?? [];
+  if (!items.length) return "";
+  const kind = { supplier: "Supplier", customer: "Customer", other: "Other" } as const;
+  return `<section class="panel" id="follow-ups">
+    <h2>Waiting for replies</h2>
+    <p class="muted small">External emails that need an answer. If no reply arrives by the date, the sender is reminded
+      automatically to chase (see <em>Emails</em>). The reminder to the outside company is always sent by a person.</p>
+    <table class="table"><thead><tr><th>#</th><th>To</th><th>Email</th><th>Sent</th><th>Reply by</th><th>Reminders</th><th>Status</th><th></th></tr></thead>
+    <tbody>${items.map((f) => {
+      const mine = qa || f.owner === me;
+      const waiting = f.status === "Waiting";
+      return `<tr class="${f.is_due ? "row-overdue" : ""}">
+        <td>${f.id}</td><td>${kind[f.kind]}<br><small>${esc(f.to)}</small></td>
+        <td>${esc(f.subject)}<br><small>by ${esc(f.owner)}${f.attachment_no ? ` · Attachment ${f.attachment_no}` : ""}</small></td>
+        <td>${formatDate(f.sent_on)}</td>
+        <td>${waiting && mine ? `<input type="date" class="fu-date" data-id="${f.id}" value="${f.reply_by}" min="${f.sent_on}">` : formatDate(f.reply_by)}
+          ${f.is_due ? '<br><span class="overdue">NO REPLY</span>' : ""}</td>
+        <td>${f.reminders}</td>
+        <td>${badge(f.status)}${f.closed_on ? ` <small>${formatDate(f.closed_on)}</small>` : ""}</td>
+        <td>${waiting && mine ? `<button class="btn btn-small fu-remind" data-id="${f.id}">Draft reminder</button>
+            <button class="btn btn-small btn-light fu-close" data-id="${f.id}" data-status="Replied">Reply received</button>
+            <button class="btn btn-small btn-light fu-close" data-id="${f.id}" data-status="No reply needed">No reply needed</button>`
+          : !waiting && mine ? `<button class="btn btn-small btn-light fu-close" data-id="${f.id}" data-status="Waiting">Reopen</button>` : ""}</td>
+      </tr>
+      <tr class="result-row hidden" id="fu-mail-${f.id}"><td></td><td colspan="7"><div class="am-draft">
+        <label>To <input class="fu-to"></label><label>Cc <input class="fu-cc"></label>
+        <label>Subject <input class="fu-subject"></label><label>Text <textarea class="fu-body" rows="9"></textarea></label>
+        <div class="btn-row"><button type="button" class="btn btn-small btn-light fu-outlook">Open in Outlook</button>
+          <button type="button" class="btn btn-small fu-sent" data-id="${f.id}">I sent it: save the reminder</button></div>
+      </div></td></tr>`;
+    }).join("")}</tbody></table>
+  </section>`;
+}
+
 /** A closure note built from what the record already holds (Tab takes it; the user edits it). */
 function closureSuggestion(c: Complaint): string {
   const done = c.actions.filter((a) => a.status === "Done");
@@ -149,7 +185,7 @@ function draw(ctx: Context, c: Complaint): void {
         <dt>Category / sector</dt><dd>${esc(c.category)} / ${dash(c.sector)}</dd>
         <dt>Cause of problem</dt><dd>${esc(c.cause)}</dd>
         <dt>Human error</dt><dd>${yesNo(c.human_error)}</dd>
-        <dt>Severity class</dt><dd>${dash(c.severity)}</dd>
+        <dt>Severity class</dt><dd>${severityHtml(c, qa && !closed, ctx.lists.severities)}</dd>
         <dt>Flags</dt><dd>${flags.length ? flags.map((f) => `<span class="badge">${esc(f)}</span>`).join(" ") : "–"}</dd>
         <dt>Description</dt><dd>${esc(c.description)}</dd>
       </dl>
@@ -232,6 +268,7 @@ function draw(ctx: Context, c: Complaint): void {
                   <label>Cc <input class="am-cc"></label>
                   <label>Subject <input class="am-subject"></label>
                   <label>Text <textarea class="am-body" rows="10"></textarea></label>
+                  <label class="check am-wait hidden"><input type="checkbox" class="am-expect"> Wait for a reply: remind me to chase if there is no reply in time</label>
                   <div class="btn-row">
                     <button type="button" class="btn btn-small btn-light am-outlook">Open in Outlook</button>
                     <button type="button" class="btn btn-small btn-light am-copy">Copy text</button>
@@ -301,6 +338,7 @@ function draw(ctx: Context, c: Complaint): void {
           <label>Cc <input class="am-cc"></label>
           <label>Subject <input class="am-subject"></label>
           <label>Text <textarea class="am-body" rows="10"></textarea></label>
+          <label class="check am-wait hidden"><input type="checkbox" class="am-expect"> Wait for a reply: remind me to chase if there is no reply in time</label>
           <div class="btn-row">
             <button type="button" class="btn btn-small btn-light am-outlook">Open in Outlook</button>
             <button type="button" class="btn btn-small btn-light am-copy">Copy text</button>
@@ -308,6 +346,8 @@ function draw(ctx: Context, c: Complaint): void {
           </div>
         </div>
       </div>` : ""}`)}
+
+    ${followUpsHtml(c, qa, me)}
 
     <section class="panel">
       <h2>Attachments and evidence</h2>
@@ -343,6 +383,48 @@ function draw(ctx: Context, c: Complaint): void {
       toast((err as Error).message, "error");
     }
   };
+
+  // Follow-ups: change the reply-by date, close, draft and save a reminder to the outside company.
+  app.querySelectorAll<HTMLInputElement>(".fu-date").forEach((inp) =>
+    inp.addEventListener("change", () =>
+      update(api.updateFollowUp(c.id, Number(inp.dataset.id), { reply_by: inp.value }), "Reply-by date changed."),
+    ),
+  );
+  app.querySelectorAll<HTMLButtonElement>(".fu-close").forEach((btn) =>
+    btn.addEventListener("click", () =>
+      update(api.updateFollowUp(c.id, Number(btn.dataset.id), { status: btn.dataset.status! }),
+        btn.dataset.status === "Waiting" ? "Waiting for the reply again." : `Marked: ${btn.dataset.status}.`),
+    ),
+  );
+  app.querySelectorAll<HTMLButtonElement>(".fu-remind").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      const row = app.querySelector<HTMLElement>(`#fu-mail-${btn.dataset.id}`)!;
+      try {
+        const d = await api.followUpReminderDraft(c.id, Number(btn.dataset.id));
+        row.querySelector<HTMLInputElement>(".fu-to")!.value = d.to;
+        row.querySelector<HTMLInputElement>(".fu-cc")!.value = d.cc;
+        row.querySelector<HTMLInputElement>(".fu-subject")!.value = d.subject;
+        row.querySelector<HTMLTextAreaElement>(".fu-body")!.value = d.body;
+        row.classList.remove("hidden");
+        toast(`Reminder drafted from the template "${d.template}" (v${d.version}).`);
+      } catch (err) {
+        toast((err as Error).message, "error");
+      }
+    }),
+  );
+  app.querySelectorAll<HTMLElement>("[id^=fu-mail-]").forEach((row) => {
+    const val = (sel: string) => row.querySelector<HTMLInputElement | HTMLTextAreaElement>(sel)!.value;
+    const mail = () => ({ to: val(".fu-to"), cc: val(".fu-cc"), subject: val(".fu-subject"), body: val(".fu-body") });
+    row.querySelector(".fu-outlook")!.addEventListener("click", () => {
+      const m = mail();
+      window.location.href = `mailto:${encodeURIComponent(m.to)}?cc=${encodeURIComponent(m.cc)}&subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`;
+    });
+    row.querySelector<HTMLButtonElement>(".fu-sent")!.addEventListener("click", (e) => {
+      const id = Number((e.target as HTMLButtonElement).dataset.id);
+      if (!confirm("Save this reminder as sent? Send it from Outlook first.")) return;
+      update(api.followUpReminderSent(c.id, id, mail()), "Reminder saved. The app waits for the reply again.");
+    });
+  });
 
   // Inline forms of steps 3, 6, 7 and 8: save only that step's fields.
   app.querySelectorAll<HTMLFormElement>(".step-form").forEach((form) =>
@@ -391,8 +473,13 @@ function draw(ctx: Context, c: Complaint): void {
     const isRecord = box.dataset.record === "1"; // step 8: record-level email, not tied to an action
     const q = <T extends HTMLElement>(sel: string) => box.querySelector<T>(sel)!;
     const to = q<HTMLSelectElement>(".am-to");
-    const showMate = () =>
-      q(".am-mate").classList.toggle("hidden", to.selectedOptions[0]?.dataset.aud !== "colleague");
+    const showMate = () => {
+      const aud = to.selectedOptions[0]?.dataset.aud ?? "";
+      q(".am-mate").classList.toggle("hidden", aud !== "colleague");
+      // External emails can wait for a reply (follow-up); suppliers by default (her rule, 21 Dec).
+      q(".am-wait").classList.toggle("hidden", aud === "colleague");
+      q<HTMLInputElement>(".am-expect").checked = aud === "supplier";
+    };
     to.addEventListener("change", showMate);
     showMate();
     const mail = () => ({
@@ -434,7 +521,11 @@ function draw(ctx: Context, c: Complaint): void {
       const what = isRecord ? "to the record's attachments" : `as evidence of action ${actionId}`;
       if (!confirm(`Save this email to ${m.to} ${what}? Send it from Outlook first.`)) return;
       update(
-        api.archiveSentEmail(c.id, isRecord ? m : { ...m, action_id: actionId }).then(() => api.getComplaint(c.id)),
+        api.archiveSentEmail(c.id, {
+          ...m, ...(isRecord ? {} : { action_id: actionId }),
+          audience: to.selectedOptions[0]?.dataset.aud ?? "",
+          expect_reply: q<HTMLInputElement>(".am-expect").checked,
+        }).then(() => api.getComplaint(c.id)),
         `Email saved ${what}.`,
       );
     });
@@ -518,6 +609,34 @@ function draw(ctx: Context, c: Complaint): void {
     loadSuggestions(ctx, c, btn)),
   );
   showSuggestions(ctx, c);
+
+  // Severity: AI suggests, QA confirms (her rule, 21 Dec).
+  app.querySelector<HTMLButtonElement>("#sev-confirm")?.addEventListener("click", () => {
+    const sel = app.querySelector<HTMLSelectElement>("#sev-select")!;
+    update(api.confirmSeverity(c.id, sel.value), `Severity confirmed: ${sel.value}.`);
+  });
+  app.querySelector<HTMLButtonElement>("#sev-ai")?.addEventListener("click", (e) => {
+    const btn = e.currentTarget as HTMLButtonElement;
+    btn.disabled = true;
+    btn.textContent = "Asking the AI…";
+    update(api.aiSeverity(c.id), "AI suggestion added. Please confirm or change it.");
+  });
+}
+
+/** Severity class with the AI's suggestion and QA's confirmation. */
+function severityHtml(c: Complaint, canConfirm: boolean, severities: string[]): string {
+  const ai = c.severity_ai
+    ? `<br><small class="muted">AI suggested <strong>${esc(c.severity_ai)}</strong>${c.severity_ai_reason ? `: ${esc(c.severity_ai_reason)}` : ""}</small>`
+    : "";
+  if (c.severity_confirmed_by) {
+    return `${esc(c.severity)} <span class="badge badge-done">✓ Confirmed by ${esc(c.severity_confirmed_by)}, ${formatDate(c.severity_confirmed_on ?? null)}</span>${ai}`;
+  }
+  const controls = canConfirm
+    ? `<div class="sev-row"><select id="sev-select">${options(severities, c.severity)}</select>
+        <button id="sev-confirm" class="btn btn-small">Confirm severity</button>
+        ${c.severity_ai ? "" : '<button id="sev-ai" class="btn btn-small btn-light">Ask AI to suggest</button>'}</div>`
+    : "";
+  return `${esc(c.severity)} <span class="badge badge-missing">Not confirmed by QA</span>${ai}${controls}`;
 }
 
 /** One approval gate: who signed, who is next, and sign buttons for that person. */

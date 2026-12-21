@@ -36,6 +36,35 @@ class Approval(BaseModel):
     at: datetime
 
 
+class FollowUp(BaseModel):
+    """An external email that waits for a reply (supplier, customer, other company).
+    When the reply-by date passes, the owner is reminded to chase (internal reminder, automatic)."""
+
+    id: int
+    kind: Literal["supplier", "customer", "other"] = "other"
+    to: str
+    cc: str = ""
+    subject: str
+    owner: str  # who sent it and must chase (QA Admin or the action's responsible person)
+    sent_on: date
+    reply_by: date
+    status: Literal["Waiting", "Replied", "No reply needed"] = "Waiting"
+    reminders: int = 0  # reminder emails sent to the outside party
+    attachment_no: Optional[int] = None  # the archived email
+    action_id: Optional[int] = None
+    closed_on: Optional[date] = None
+
+    @computed_field
+    @property
+    def is_due(self) -> bool:
+        return self.status == "Waiting" and self.reply_by <= date.today()
+
+
+class FollowUpUpdate(BaseModel):
+    reply_by: Optional[date] = None
+    status: Optional[Literal["Waiting", "Replied", "No reply needed"]] = None
+
+
 class ApprovalRequest(BaseModel):
     gate: Literal["plan", "closure"]
     user: str  # name of the signed-in (demo) user
@@ -95,6 +124,8 @@ class ComplaintBase(BaseModel):
     quantity_affected: str = ""
     category: str = "Quality defect"
     severity: str = "Incident"
+    severity_ai: str = ""  # what the AI suggested (QA confirms or changes it)
+    severity_ai_reason: str = ""
     cause: str = "Not yet determined"
     human_error: Optional[bool] = None
     potential_recall: bool = False
@@ -161,6 +192,9 @@ class Complaint(ComplaintBase):
     approvals: list[Approval] = []
     # Who signs each gate on this record, in order (subset of the approval chain). Empty = all.
     approval_roles: dict[str, list[str]] = {}
+    severity_confirmed_by: str = ""  # QA person who confirmed the severity class
+    severity_confirmed_on: Optional[datetime] = None
+    follow_ups: list[FollowUp] = []  # external emails waiting for a reply
     history: list[HistoryEntry] = []  # audit trail (ISO 9001 7.5.3: who changed what, when)
 
     def chain(self, gate: str) -> list[str]:

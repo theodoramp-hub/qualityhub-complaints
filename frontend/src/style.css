@@ -406,3 +406,4 @@ main { flex: 1; min-width: 0; max-width: 1400px; }
 .tracker li.missing { background: #fdecea; color: var(--red); }
 .row-cancelled td { color: var(--grey); text-decoration: line-through; }
 .row-cancelled td small, .row-cancelled td:last-child { text-decoration: none; }
+.sev-row { display: flex; gap: .5rem; align-items: center; margin-top: .4rem; flex-wrap: wrap; }

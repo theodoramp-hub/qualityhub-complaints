@@ -15,7 +15,7 @@ from typing import Optional
 
 from openai import OpenAI, OpenAIError
 
-from .lists import CATEGORIES, CAUSES, DEPARTMENTS
+from .lists import CATEGORIES, CAUSES, DEPARTMENTS, SEVERITIES, SEVERITY_GUIDE
 from .storage import MasterData
 MAX_CANDIDATES = 5
 
@@ -34,7 +34,22 @@ Return ONLY a JSON object with these keys (use "" or false when the email does n
   (e.g. driver behaviour, late delivery, invoicing) and not about a product
 - category: one of {categories}
 - description: the problem in 1-3 short, neutral sentences
+- severity: your suggested severity class, exactly one of:
+{severities}
+- severity_reason: one short sentence saying why
 Never invent values that are not in the email."""
+
+SEVERITY_PROMPT_TEMPLATE = """You classify quality records at a distributor of chemical raw materials and
+pharmaceutical excipients (it does not manufacture). You receive one record as JSON.
+Return ONLY a JSON object with:
+- severity: exactly one of:
+{severities}
+- severity_reason: one short sentence saying why
+Base it only on the facts given. A person from QA confirms or changes your choice."""
+
+
+def severity_lines() -> str:
+    return "\n".join(f"  {s}: {SEVERITY_GUIDE.get(s, '')}" for s in SEVERITIES)
 
 
 SUGGEST_PROMPT_TEMPLATE = """You are a quality assurance expert (ISO 9001) at a distributor of
@@ -56,7 +71,8 @@ Be practical and specific; do not invent facts that are not in the complaint."""
 
 def system_prompt_now() -> str:
     """Built each time, so lists edited by the administrator reach the AI at once."""
-    return SYSTEM_PROMPT_TEMPLATE.replace("{categories}", ", ".join(CATEGORIES))
+    return (SYSTEM_PROMPT_TEMPLATE.replace("{categories}", ", ".join(CATEGORIES))
+            .replace("{severities}", severity_lines()))
 
 
 def suggest_prompt() -> str:
@@ -113,6 +129,22 @@ class EmailExtractor:
             "most_likely_cause": cause,
             "corrective_actions": [a for a in actions if a["description"]],
         }
+
+    def suggest_severity(self, complaint: dict) -> dict:
+        """AI suggests a severity class with a reason (QA confirms it on the record)."""
+        facts = {k: complaint.get(k) for k in (
+            "report_type", "category", "sector", "product_name", "batch_number", "quantity_affected",
+            "cause", "potential_recall", "description",
+        )}
+        prompt = SEVERITY_PROMPT_TEMPLATE.replace("{severities}", severity_lines())
+        return self._severity(self._ask_ai(json.dumps(facts, default=str), prompt))
+
+    @staticmethod
+    def _severity(ai: dict) -> dict:
+        severity = str(ai.get("severity") or "").strip()
+        if severity not in SEVERITIES:
+            return {"severity": "", "reason": ""}
+        return {"severity": severity, "reason": str(ai.get("severity_reason") or "").strip()}
 
     # ---------- 1. ask OpenAI ----------
     def _ask_ai(self, email_text: str, system_prompt: str = "") -> dict:
@@ -196,7 +228,11 @@ class EmailExtractor:
             warnings.append("Not about a product (service complaint): no delivery linked.")
 
         category = get("category") if get("category") in CATEGORIES else "Other"
-        warnings.append("Severity is not set by the AI: QA must classify the complaint.")
+        sev = self._severity(ai)
+        if sev["severity"]:
+            warnings.append(f"AI suggests severity: {sev['severity']} ({sev['reason']}). QA confirms it on the record.")
+        else:
+            warnings.append("The AI could not suggest a severity: QA must classify the record.")
 
         return {
             "fields": {
@@ -210,6 +246,9 @@ class EmailExtractor:
                 "quantity_affected": get("quantity_affected"),
                 "category": category,
                 "description": get("description"),
+                **({"severity": sev["severity"]} if sev["severity"] else {}),
+                "severity_ai": sev["severity"],
+                "severity_ai_reason": sev["reason"],
                 "source": "AI",
             },
             "matched_by": self._matched_by(chosen, invoice, po, email_batch, ai),

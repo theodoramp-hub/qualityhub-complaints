@@ -2,7 +2,7 @@
 import { api } from "../api";
 import { canEditRecords, currentUser, isAdmin } from "../session";
 import { makeDropZone } from "../attachments";
-import type { ControlledDocument, EditableLists, Lists, TeamMember } from "../types";
+import type { ControlledDocument, EditableLists, FollowUpRules, Lists, Settings, TeamMember } from "../types";
 import { badge, esc, formData, formatDate, options, pdfLink, toast, today } from "../ui";
 
 export { isAdmin };
@@ -138,7 +138,9 @@ export async function renderSettings(app: HTMLElement): Promise<void> {
       <label class="wide">Email signature <textarea name="email_signature" rows="3" ${dis}>${esc(s.email_signature)}</textarea></label>
       ${isAdmin() ? '<button class="btn wide" type="submit">Save settings</button>' : ""}
     </form>
+    ${followUpPanel(s)}
     ${listsPanel(editable)}`;
+  wireFollowUps(app);
   wireLists(app, editable);
 
   app.querySelector<HTMLFormElement>("#settings-form")!.addEventListener("submit", async (e) => {
@@ -182,6 +184,46 @@ function ccCheck(name: string, label: string, on: boolean, dis: string): string 
 
 // Drop-down lists the administrator can change. Lists from SAP (customers, products,
 // batches, suppliers) are not here: they change only by a new SAP import.
+/** Follow-up rules: the Administrator or the QA Manager (her rule, 21 Dec). */
+const canSetFollowUps = () => isAdmin() || currentUser()?.role === "QA Manager";
+
+function followUpPanel(s: Settings): string {
+  const dis = canSetFollowUps() ? "" : "disabled";
+  const num = (name: keyof FollowUpRules, label: string, v: number | undefined, max = 60) =>
+    `<label>${label} <input name="${name}" type="number" min="1" max="${max}" value="${v ?? 3}" ${dis} /></label>`;
+  return `<form id="followup-form" class="panel form">
+    <h2 class="wide">Follow-up rules (replies from outside)</h2>
+    <p class="wide muted">When someone sends an email to a supplier, customer or other company and ticks "Wait for a reply",
+      the app waits this many days. With no reply, the sender is reminded automatically (internal email + dashboard) and
+      gets a draft reminder to send. The Administrator or the QA Manager can change these rules.</p>
+    ${num("followup_supplier_days", "Days to wait for a supplier", s.followup_supplier_days)}
+    ${num("followup_customer_days", "Days to wait for a customer", s.followup_customer_days)}
+    ${num("followup_other_days", "Days to wait for others (contractors, companies)", s.followup_other_days)}
+    ${num("followup_repeat_days", "After a reminder, wait again (days)", s.followup_repeat_days)}
+    ${num("followup_escalate_after", "Copy the QA Manager after this many reminders", s.followup_escalate_after, 10)}
+    ${dis ? "" : '<button class="btn wide" type="submit">Save follow-up rules</button>'}
+  </form>`;
+}
+
+function wireFollowUps(app: HTMLElement): void {
+  app.querySelector<HTMLFormElement>("#followup-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const d = formData(e.target as HTMLFormElement);
+    try {
+      await api.saveFollowUpRules({
+        followup_supplier_days: Number(d.followup_supplier_days),
+        followup_customer_days: Number(d.followup_customer_days),
+        followup_other_days: Number(d.followup_other_days),
+        followup_repeat_days: Number(d.followup_repeat_days),
+        followup_escalate_after: Number(d.followup_escalate_after),
+      });
+      toast("Follow-up rules saved.");
+    } catch (err) {
+      toast((err as Error).message, "error");
+    }
+  });
+}
+
 function listsPanel(editable: EditableLists): string {
   const dis = isAdmin() ? "" : "disabled";
   const boxes = Object.entries(editable)

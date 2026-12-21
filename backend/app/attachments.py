@@ -42,6 +42,8 @@ class SentEmail(BaseModel):
     body: str = Field(min_length=1)
     sent_on: Optional[str] = None  # ISO date; today if empty
     action_id: Optional[int] = None  # if set, the email becomes evidence of this action
+    audience: str = ""  # customer / supplier / colleague / other (from the template used)
+    expect_reply: bool = False  # True: a follow-up waits for the reply and reminds the sender to chase
 
 
 def _kind(name: str, content_type: str) -> str:

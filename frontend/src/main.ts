@@ -54,7 +54,7 @@ async function showSidebar(hash: string): Promise<void> {
   sidebar.innerHTML = `
     <a href="#/" class="side-brand">${icon("flask")}<span>QualityHub</span></a>
     <div class="side-company"><strong>${esc(company)}</strong><small>Chemical distributor</small></div>
-    <nav>${NAV.filter(([, , , adminOnly]) => !adminOnly || isAdmin()).map(([h, label, ic]) =>
+    <nav>${NAV.filter(([h, , , adminOnly]) => !adminOnly || isAdmin() || (h === "#/settings" && user.role === "QA Manager")).map(([h, label, ic]) =>
       `<a href="${h}" class="${h === current ? "active" : ""}">${icon(ic)}<span>${label}</span>${
         h === "#/" && myCount ? `<b class="nav-badge" title="My open actions and approvals">${myCount}</b>` : ""}</a>`).join("")}</nav>
     <div class="side-user"><span class="avatar">${esc(user.name.split(" ").map((p) => p[0]).join("").slice(0, 2))}</span>
@@ -81,7 +81,7 @@ async function route(): Promise<void> {
     else if (hash === "#/procedure") await renderProcedure(app);
     else if (hash === "#/audit") await renderAudit(app);
     else if (hash === "#/master-data") await renderMasterData(app);
-    else if ((hash === "#/users" || hash === "#/settings") && !isAdmin())
+    else if ((hash === "#/users" && !isAdmin()) || (hash === "#/settings" && !isAdmin() && currentUser()?.role !== "QA Manager"))
       app.innerHTML = '<div class="panel"><h2>No access</h2><p>Only the web administrator can open this page.</p></div>';
     else if (hash === "#/users") await renderUsers(app);
     else if (hash === "#/settings") await renderSettings(app);

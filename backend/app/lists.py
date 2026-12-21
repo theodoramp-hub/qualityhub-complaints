@@ -42,6 +42,17 @@ APPROVAL_CHAIN = ["QA Admin", "QA Manager", "Director"]
 
 SEVERITIES = ["Incident", "Deviation", "Critical deviation"]
 
+# How the AI chooses a severity class. Δ03 only says the class depends on the impact on the
+# product or the service; these short descriptions are a DRAFT for QA to confirm or reword.
+SEVERITY_GUIDE = {
+    "Incident": "small impact; product quality, safety and the customer's use are not affected "
+                "(e.g. paperwork, labelling or documents error, small delay)",
+    "Deviation": "product quality or the service is affected but it can be corrected; "
+                 "no risk to health, safety or the environment",
+    "Critical deviation": "risk to health, safety or the environment, product out of specification "
+                          "that may be used by a pharma or food customer, possible recall, or a legal breach",
+}
+
 # Where the problem came from.
 CAUSES = [
     "Not yet determined",

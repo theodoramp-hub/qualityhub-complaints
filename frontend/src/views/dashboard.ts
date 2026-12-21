@@ -2,7 +2,7 @@
 // the signed-in person's own actions and approvals, a 12-month trend, top causes, data status.
 import { api } from "../api";
 import { hasDraft } from "./complaintForm";
-import { currentUser } from "../session";
+import { canEditRecords, currentUser } from "../session";
 import type { Action, Complaint, GateState, MasterSummary, TeamMember } from "../types";
 import { esc, formatDate, options } from "../ui";
 import { icon, type IconName } from "../icons";
@@ -91,7 +91,18 @@ function dashBody(records: Complaint[], all: Complaint[], summary: MasterSummary
     .sort((x, y) => x.due!.localeCompare(y.due!));
   const myApprovals: Mine[] = waiting.filter((x) => x.w!.state.next_role === me.role)
     .map((x) => ({ c: x.c, text: `Approve the ${x.w!.gate.toLowerCase()}` }));
-  window.dispatchEvent(new CustomEvent("my-count", { detail: myActions.length + myApprovals.length }));
+  // External emails waiting for a reply: QA sees all, others their own (her rule, 21 Dec).
+  const qaView = canEditRecords();
+  // Severity suggested by the AI and not yet confirmed: a task for QA.
+  if (qaView) {
+    myApprovals.push(...open.filter((c) => !c.severity_confirmed_by)
+      .map((c) => ({ c, text: c.severity_ai ? `Confirm the severity (AI: ${c.severity_ai})` : "Set and confirm the severity" })));
+  }
+  const replies = open
+    .flatMap((c) => (c.follow_ups ?? []).filter((f) => f.status === "Waiting" && (qaView || f.owner === me.name)).map((f) => ({ c, f })))
+    .sort((x, y) => x.f.reply_by.localeCompare(y.f.reply_by));
+  const dueReplies = replies.filter((x) => x.f.is_due).length;
+  window.dispatchEvent(new CustomEvent("my-count", { detail: myActions.length + myApprovals.length + dueReplies }));
   const myList = (items: Mine[], empty: string, tag: string) => items.map((m) => `<a class="my-item" href="#/complaint/${esc(m.c.id)}">
       <span class="box"></span><span>${esc(m.text)}<br><small class="muted">${esc(m.c.id)} · ${esc(m.c.product_name || m.c.report_type)}</small></span>
       ${m.due ? dueLabel(m.due) : `<span class="due due-soon">${tag}</span>`}</a>`).join("") || `<p class="empty">${empty}</p>`;
@@ -127,6 +138,15 @@ function dashBody(records: Complaint[], all: Complaint[], summary: MasterSummary
         <div class="panel">
           <h2 class="h-ico">${icon("list")} My actions <span class="count">${myActions.length}</span></h2>
           ${myList(myActions, "No open actions for you.", "")}
+        </div>
+        <div class="panel">
+          <h2 class="h-ico">${icon("mail")} Waiting for replies <span class="count">${replies.length}</span>
+            ${dueReplies ? `<span class="overdue">${dueReplies} to chase</span>` : ""}</h2>
+          ${replies.map(({ c, f }) => `<a class="my-item" href="#/complaint/${esc(c.id)}">
+              <strong>${esc(c.id)}</strong> ${esc({ supplier: "Supplier", customer: "Customer", other: "Other" }[f.kind])}: ${esc(f.to)}
+              <small>${f.is_due ? '<span class="overdue">No reply: send a reminder</span>' : `reply by ${formatDate(f.reply_by)}`}
+              ${qaView && f.owner !== me.name ? ` · ${esc(f.owner)}` : ""}</small></a>`).join("")
+            || '<p class="muted">No emails waiting for a reply.</p>'}
         </div>
         <div class="panel">
           <h2 class="h-ico">${icon("shield")} My approvals <span class="count">${myApprovals.length}</span></h2>

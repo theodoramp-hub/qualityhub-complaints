@@ -4,7 +4,7 @@ FastAPI turns the Python functions below into web addresses (API endpoints)
 that the browser can call. Open http://127.0.0.1:8000/docs to try them.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 from fastapi import FastAPI, File, Header, HTTPException, Query, UploadFile
@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from .admin import (
-    DocumentIn, DocumentService, PermissionError_, RuleError_, SettingsIn, SettingsService,
+    DocumentIn, DocumentService, FollowUpRulesIn, PermissionError_, RuleError_, SettingsIn, SettingsService,
     UserIn, UserService, UserUpdate, can_edit_records, is_admin,
 )
 from .ai import AIError, EmailExtractor
@@ -47,6 +47,7 @@ from .models import (
     ComplaintUpdate,
     EmailText,
     ExtractRequest,
+    FollowUpUpdate,
 )
 from .lists import APPROVAL_CHAIN, DEFAULTS, EDITABLE, all_lists, apply_overrides
 from .storage import JsonStore, MasterData
@@ -294,6 +295,15 @@ def save_settings(data: SettingsIn, x_user: Optional[str] = Header(None)) -> dic
     return run(settings.save, data)
 
 
+@app.put("/api/settings/follow-ups")
+def save_follow_up_rules(data: FollowUpRulesIn, x_user: Optional[str] = Header(None)) -> dict:
+    """Follow-up rules: the web Administrator or the QA Manager (her rule, 21 Dec)."""
+    person = signed_in(x_user)
+    if not is_admin(person) and person.get("role") != "QA Manager":
+        raise HTTPException(status_code=403, detail="Only the Administrator or the QA Manager can change the follow-up rules.")
+    return run(settings.save_follow_up_rules, data)
+
+
 @app.get("/api/documents")
 def list_documents() -> list[dict]:
     """Controlled documents: procedures, forms, registers, with versions (and which have a PDF)."""
@@ -427,7 +437,39 @@ def update_complaint(complaint_id: str, data: ComplaintUpdate, x_user: Optional[
     changed = [f for f in data.model_dump(exclude_unset=True) if getattr(before, f, None) != getattr(after, f, None)]
     if not changed:
         return after
-    return service.log(complaint_id, person, "Record edited", "Changed: " + ", ".join(_label(f) for f in changed))
+    after = service.log(complaint_id, person, "Record edited", "Changed: " + ", ".join(_label(f) for f in changed))
+    if "severity" in changed:  # a QA person chose the class: that is the confirmation
+        run(service.confirm_severity, complaint_id, after.severity, person["name"])
+        after = service.log(complaint_id, person, "Severity confirmed", _severity_detail(after))
+    return after
+
+
+def _severity_detail(c: Complaint) -> str:
+    return c.severity + (f" (AI suggested {c.severity_ai})" if c.severity_ai else "")
+
+
+class SeverityIn(BaseModel):
+    severity: str
+
+
+@app.post("/api/complaints/{complaint_id}/severity", response_model=Complaint)
+def confirm_severity(complaint_id: str, data: SeverityIn, x_user: Optional[str] = Header(None)):
+    """QA confirms the severity class (the AI only suggests it)."""
+    person = qa_user(x_user)
+    after = run(service.confirm_severity, complaint_id, data.severity, person["name"])
+    return service.log(complaint_id, person, "Severity confirmed", _severity_detail(after))
+
+
+@app.post("/api/complaints/{complaint_id}/ai-severity", response_model=Complaint)
+def ai_severity(complaint_id: str, x_user: Optional[str] = Header(None)):
+    """Ask the AI to suggest a severity class for a record typed by hand."""
+    person = qa_user(x_user)
+    complaint = run(service.get, complaint_id)
+    answer = run(extractor.suggest_severity, complaint.model_dump())
+    if not answer["severity"]:
+        raise HTTPException(status_code=400, detail="The AI could not suggest a severity. Please choose it yourself.")
+    run(service.set_ai_severity, complaint_id, answer["severity"], answer["reason"])
+    return service.log(complaint_id, person, "AI suggested severity", f"{answer['severity']}: {answer['reason']}")
 
 
 @app.post("/api/complaints/{complaint_id}/approve", response_model=Complaint)
@@ -691,7 +733,84 @@ def archive_sent_email(complaint_id: str, mail: SentEmail, x_user: Optional[str]
             ActionUpdate(evidence=[*action.evidence, item["no"]]))
     service.log(complaint_id, person, "Email sent and archived",
                 f"Att. {item['no']} to {mail.to}: {mail.subject}" + (f" (evidence of action {mail.action_id})" if mail.action_id else ""))
+    if mail.expect_reply:
+        kind = mail.audience if mail.audience in ("supplier", "customer") else "other"
+        days = int(settings.get().get(f"followup_{kind}_days", 3))
+        after = service.add_follow_up(complaint_id, kind=kind, to=mail.to, cc=mail.cc, subject=mail.subject,
+                                      owner=person["name"], sent_on=date.today(),
+                                      reply_by=date.today() + timedelta(days=days),
+                                      attachment_no=item["no"], action_id=mail.action_id)
+        f = after.follow_ups[-1]
+        service.log(complaint_id, person, f"Waiting for reply {f.id}", f"from {mail.to}, by {f.reply_by:%d/%m/%Y}")
     return item
+
+
+# ---------- follow-ups: external emails waiting for a reply ----------
+def _may_follow_up(person: dict, c: Complaint, follow_up_id: int):
+    f = next((x for x in c.follow_ups if x.id == follow_up_id), None)
+    if not f:
+        raise HTTPException(status_code=404, detail=f"Follow-up {follow_up_id} was not found.")
+    if not can_edit_records(person) and f.owner != person["name"]:
+        raise HTTPException(status_code=403, detail="Only QA or the person who sent this email can change it.")
+    return f
+
+
+@app.patch("/api/complaints/{complaint_id}/follow-ups/{follow_up_id}", response_model=Complaint)
+def update_follow_up(complaint_id: str, follow_up_id: int, data: FollowUpUpdate, x_user: Optional[str] = Header(None)):
+    """Change the reply-by date (= the reminder date), or close it: reply received / no reply needed."""
+    person = signed_in(x_user)
+    _may_follow_up(person, run(service.get, complaint_id), follow_up_id)
+    after = run(service.update_follow_up, complaint_id, follow_up_id, data)
+    f = next(x for x in after.follow_ups if x.id == follow_up_id)
+    if data.status and data.status != "Waiting":
+        event, detail = f"Follow-up {follow_up_id}: {data.status.lower()}", f"{f.to}: {f.subject}"
+    else:
+        event, detail = f"Follow-up {follow_up_id}: reply-by date changed", f"new date {f.reply_by:%d/%m/%Y}"
+    return service.log(complaint_id, person, event, detail)
+
+
+def _follow_up_values(c: Complaint, f) -> dict:
+    cfg = settings.get()
+    supplier = master.supplier(c.supplier_id) if c.supplier_id else None
+    who = {"supplier": (supplier or {}).get("name") or c.supplier_name or "the supplier",
+           "customer": c.contact_name or c.customer_name or "the customer"}.get(f.kind, f.to)
+    return {**previews.values(c, cfg), "Original Subject": f.subject, "Sent Date": f"{f.sent_on:%d/%m/%Y}",
+            "Reply By": f"{f.reply_by:%d/%m/%Y}", "Waiting For": who, "Reminders Sent": f.reminders,
+            "Recipient Name": who}
+
+
+@app.post("/api/complaints/{complaint_id}/follow-ups/{follow_up_id}/reminder-draft")
+def follow_up_reminder_draft(complaint_id: str, follow_up_id: int, x_user: Optional[str] = Header(None)) -> dict:
+    """Draft the reminder to the outside party (from the template). A person checks and sends it."""
+    person = signed_in(x_user)
+    c = run(service.get, complaint_id)
+    f = _may_follow_up(person, c, follow_up_id)
+    t = templates.get("followup_reminder")
+    values = _follow_up_values(c, f)
+    values["Reply By"] = f"{date.today() + timedelta(days=int(settings.get().get('followup_repeat_days', 3))):%d/%m/%Y}"
+    return {"to": f.to, "cc": f.cc, "subject": fill(t["subject"], values), "body": fill(t["body"], values),
+            "template": t["name"], "version": t.get("version", 1), "action_id": f.action_id}
+
+
+class ReminderSentIn(BaseModel):
+    to: str
+    cc: str = ""
+    subject: str
+    body: str
+
+
+@app.post("/api/complaints/{complaint_id}/follow-ups/{follow_up_id}/reminder-sent", response_model=Complaint)
+def follow_up_reminder_sent(complaint_id: str, follow_up_id: int, mail: ReminderSentIn, x_user: Optional[str] = Header(None)):
+    """The reminder was sent from Outlook: archive it, count it, and wait again (repeat days from Settings)."""
+    person = signed_in(x_user)
+    f = _may_follow_up(person, run(service.get, complaint_id), follow_up_id)
+    sender = person.get("email") or settings.get().get("qa_mailbox", "")
+    item = _att(attachments.add_sent_email, complaint_id,
+                SentEmail(to=mail.to, cc=mail.cc, subject=mail.subject, body=mail.body), person["name"], sender)
+    nxt = date.today() + timedelta(days=int(settings.get().get("followup_repeat_days", 3)))
+    run(service.update_follow_up, complaint_id, follow_up_id, FollowUpUpdate(), nxt)
+    return service.log(complaint_id, person, f"Follow-up {follow_up_id}: reminder {f.reminders + 1} sent",
+                       f"Att. {item['no']} to {mail.to}; next reply-by {nxt:%d/%m/%Y}")
 
 
 @app.get("/api/complaints/{complaint_id}/attachments/{no}")

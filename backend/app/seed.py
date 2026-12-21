@@ -345,7 +345,35 @@ def make_demo_complaints(master: dict) -> list[dict]:
                 ],
             }
         )
+    # Demo follow-ups: one supplier email with no reply (overdue), one customer email still in time.
+    qa = next(t for t in master["team"] if t["role"] == "QA Admin")
+    waiting = [c for c in complaints if c["status"] == "In progress" and c.get("supplier_id")]
+    for n, c in enumerate(waiting[:2]):
+        supplier = next(x for x in master["suppliers"] if x["id"] == c["supplier_id"])
+        late = n == 0
+        c["follow_ups"] = [{
+            "id": 1, "kind": "supplier", "to": supplier["email"], "cc": "",
+            "subject": f"COMPLAINT NOTIFICATION - {c['id']} - {c['product_name']}",
+            "owner": qa["name"], "sent_on": str(today - timedelta(days=5 if late else 1)),
+            "reply_by": str(today - timedelta(days=2) if late else today + timedelta(days=2)),
+            "status": "Waiting", "reminders": 0,
+        }]
+    # Severity: the AI suggested it and QA confirmed it, except on the newest Open record (waiting for QA).
+    pending = next((c for c in reversed(complaints) if c["status"] == "Open"), None)
+    for c in complaints:
+        c["severity_ai"] = c["severity"]
+        c["severity_ai_reason"] = SEVERITY_REASONS.get(c["severity"], "")
+        if c is not pending:
+            c["severity_confirmed_by"] = qa["name"]
+            c["severity_confirmed_on"] = c["created_at"]
     return complaints
+
+
+SEVERITY_REASONS = {
+    "Incident": "Small impact: product quality and safety are not affected.",
+    "Deviation": "Product quality or service is affected but can be corrected.",
+    "Critical deviation": "Product may be out of specification at a regulated customer.",
+}
 
 
 def make_sample_emails(master: dict) -> list[dict]:
@@ -440,6 +468,9 @@ def with_history(c: dict, master: dict) -> dict:
     roles = {t["name"]: t["role"] for t in master["team"]}
     h = [{"at": c["created_at"], "by": qa["name"], "role": "QA Admin", "event": "Record created",
           "detail": f"{c['report_type']}, source: {c.get('source', 'Manual')}"}]
+    if c.get("severity_confirmed_by"):
+        h.append({"at": c["created_at"], "by": qa["name"], "role": "QA Admin", "event": "Severity confirmed",
+                  "detail": f"{c['severity']} (AI suggested {c['severity_ai']})"})
     for a in c.get("actions", []):
         h.append({"at": c["created_at"], "by": qa["name"], "role": "QA Admin", "event": f"Action {a['id']} added",
                   "detail": f"{a['type']}: {a['description']} - {a['responsible']}"})

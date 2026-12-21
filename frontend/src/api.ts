@@ -3,8 +3,7 @@ import { currentUser } from "./session";
 import type {
   Action, ActionEmailDraft, AuditRow, Complaint, EditableLists, ComplaintInput, EmailPreview, EmailText, ExtractResult, Lists, MasterData, Sale,
   SampleEmail, Similar, Stats, Suggestion, TeamMember, Settings, ControlledDocument, InboxMail,
-  RegisterData, MasterSummary, EmailTemplate, TemplateList, Attachment, AttachmentList,
-} from "./types";
+  RegisterData, MasterSummary, EmailTemplate, TemplateList, Attachment, AttachmentList, FollowUpRules } from "./types";
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   // A file upload (FormData) sets its own Content-Type; everything else is JSON.
@@ -56,6 +55,9 @@ export const api = {
   emailPreviews: (id: string) => request<EmailPreview[]>(`/api/complaints/${id}/emails`),
   suggest: (id: string) => request<Suggestion>(`/api/complaints/${id}/ai-suggest`, { method: "POST" }),
 
+  confirmSeverity: (id: string, severity: string) =>
+    request<Complaint>(`/api/complaints/${id}/severity`, { method: "POST", body: json({ severity }) }),
+  aiSeverity: (id: string) => request<Complaint>(`/api/complaints/${id}/ai-severity`, { method: "POST" }),
   removeAction: (id: string, actionId: number) =>
     request<Complaint>(`/api/complaints/${id}/actions/${actionId}`, { method: "DELETE" }),
   addAction: (id: string, data: Pick<Action, "type" | "description" | "responsible" | "due_date">) =>
@@ -94,7 +96,16 @@ export const api = {
     request<ActionEmailDraft>(`/api/complaints/${id}/actions/${actionId}/email-draft`, {
       method: "POST", body: json({ template, colleague }),
     }),
-  archiveSentEmail: (id: string, mail: { to: string; cc: string; subject: string; body: string; action_id?: number }) =>
+  updateFollowUp: (id: string, fid: number, data: { reply_by?: string; status?: string }) =>
+    request<Complaint>(`/api/complaints/${id}/follow-ups/${fid}`, { method: "PATCH", body: json(data) }),
+  followUpReminderDraft: (id: string, fid: number) =>
+    request<ActionEmailDraft>(`/api/complaints/${id}/follow-ups/${fid}/reminder-draft`, { method: "POST" }),
+  followUpReminderSent: (id: string, fid: number, mail: { to: string; cc: string; subject: string; body: string }) =>
+    request<Complaint>(`/api/complaints/${id}/follow-ups/${fid}/reminder-sent`, { method: "POST", body: json(mail) }),
+  saveFollowUpRules: (rules: FollowUpRules) =>
+    request<Settings>("/api/settings/follow-ups", { method: "PUT", body: json(rules) }),
+  archiveSentEmail: (id: string, mail: { to: string; cc: string; subject: string; body: string; action_id?: number;
+    audience?: string; expect_reply?: boolean }) =>
     request<Attachment>(`/api/complaints/${id}/attachments/sent-email`, { method: "POST", body: json(mail) }),
   attachmentText: (id: string, no: number) => request<EmailText>(`/api/complaints/${id}/attachments/${no}/text`),
   uploadDocumentPdf: (number: string, version: string, file: File) => {

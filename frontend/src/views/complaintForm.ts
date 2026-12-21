@@ -74,6 +74,8 @@ export async function renderNewComplaint(app: HTMLElement): Promise<void> {
           <div id="similar" class="wide"></div>
           <input type="hidden" name="source" value="Manual" />
           <input type="hidden" name="email_id" value="" />
+          <input type="hidden" name="severity_ai" value="" />
+          <input type="hidden" name="severity_ai_reason" value="" />
           <button class="btn wide" type="submit">Save record</button>
         </form>
       </section>
@@ -287,7 +289,7 @@ export function complaintFields(master: MasterData, lists: Lists, c: Partial<Com
     <label>Customer order (PO) <input name="customer_po" value="${esc(c.customer_po)}" /></label>
     <label>Quantity affected <input name="quantity_affected" value="${esc(c.quantity_affected)}" placeholder="e.g. 50 kg" /></label>
     <label>Category <select name="category">${options(lists.categories, c.category)}</select></label>
-    <label>Severity (QA decides) <select name="severity">${options(lists.severities, c.severity)}</select></label>
+    <label>Severity (AI suggests, QA confirms) <select name="severity">${options(lists.severities, c.severity)}</select></label>
     <label>Cause of problem <select name="cause">${options(lists.causes, c.cause ?? "Not yet determined")}</select></label>
     <label>Human error?
       <select name="human_error">${options(["", "yes", "no"], humanError, ["Not known yet", "Yes", "No"])}</select>

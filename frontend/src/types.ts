@@ -56,6 +56,10 @@ export interface Complaint {
   quantity_affected: string;
   category: string;
   severity: string;
+  severity_ai?: string;
+  severity_ai_reason?: string;
+  severity_confirmed_by?: string;
+  severity_confirmed_on?: string | null;
   cause: string;
   human_error: boolean | null;
   description: string;
@@ -79,6 +83,7 @@ export interface Complaint {
   actions: Action[];
   overdue_actions: number;
   history?: HistoryEntry[];
+  follow_ups?: FollowUp[];
 }
 
 /** What the form sends. Values are text; the backend converts dates and yes/no. */
@@ -190,7 +195,33 @@ export interface EmailTemplate extends TemplateVersion {
 }
 export interface TemplateList { templates: EmailTemplate[]; placeholders: Record<string, string>; }
 
-export interface Settings {
+/** An external email waiting for a reply (the sender is reminded to chase). */
+export interface FollowUp {
+  id: number;
+  kind: "supplier" | "customer" | "other";
+  to: string;
+  cc: string;
+  subject: string;
+  owner: string;
+  sent_on: string;
+  reply_by: string;
+  status: "Waiting" | "Replied" | "No reply needed";
+  reminders: number;
+  attachment_no: number | null;
+  action_id: number | null;
+  closed_on: string | null;
+  is_due: boolean;
+}
+
+export interface FollowUpRules {
+  followup_supplier_days: number;
+  followup_customer_days: number;
+  followup_other_days: number;
+  followup_repeat_days: number;
+  followup_escalate_after: number;
+}
+
+export interface Settings extends Partial<FollowUpRules> {
   company_name: string;
   qa_mailbox: string;
   reminder_days_before: number;

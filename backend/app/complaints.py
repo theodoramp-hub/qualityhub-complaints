@@ -16,6 +16,8 @@ from .models import (
     Complaint,
     ComplaintCreate,
     ComplaintUpdate,
+    FollowUp,
+    FollowUpUpdate,
     HistoryEntry,
 )
 from .lists import ACTION_TYPES, APPROVAL_CHAIN, CATEGORIES, CAUSES, PREFIXES, REPORT_TYPES, SEVERITIES
@@ -172,6 +174,30 @@ class ComplaintService:
         self._save(complaints)
         return complaint
 
+    def confirm_severity(self, complaint_id: str, severity: str, person_name: str) -> Complaint:
+        """QA confirms (or changes) the severity class. The AI only suggests."""
+        if severity not in SEVERITIES:
+            raise RuleError(f"Severity must be one of: {', '.join(SEVERITIES)}.")
+        complaints = self._load()
+        c = self._find(complaints, complaint_id)
+        if c.status == "Closed":
+            raise RuleError("This record is closed.")
+        c.severity = severity
+        c.severity_confirmed_by = person_name
+        c.severity_confirmed_on = datetime.now()
+        self._save(complaints)
+        return c
+
+    def set_ai_severity(self, complaint_id: str, severity: str, reason: str) -> Complaint:
+        """Store the AI's suggestion. Until QA confirms, the record shows the AI's class."""
+        complaints = self._load()
+        c = self._find(complaints, complaint_id)
+        c.severity_ai, c.severity_ai_reason = severity, reason
+        if severity and not c.severity_confirmed_by:
+            c.severity = severity
+        self._save(complaints)
+        return c
+
     def log(self, complaint_id: str, person: dict, event: str, detail: str = "") -> Complaint:
         """Add a line to the record's audit trail."""
         complaints = self._load()
@@ -315,6 +341,34 @@ class ComplaintService:
             action.cancel_reason = ""
         self._save(complaints)
         return complaint
+
+    def add_follow_up(self, complaint_id: str, **fields) -> Complaint:
+        complaints = self._load()
+        c = self._find(complaints, complaint_id)
+        c.follow_ups.append(FollowUp(id=max((f.id for f in c.follow_ups), default=0) + 1, **fields))
+        self._save(complaints)
+        return c
+
+    def update_follow_up(self, complaint_id: str, follow_up_id: int, data: FollowUpUpdate,
+                         reminded_next: Optional[date] = None) -> Complaint:
+        """Change the reply-by date, close it (reply received / no reply needed), or count a reminder sent."""
+        complaints = self._load()
+        c = self._find(complaints, complaint_id)
+        f = next((x for x in c.follow_ups if x.id == follow_up_id), None)
+        if not f:
+            raise NotFoundError(f"Follow-up {follow_up_id} was not found in {complaint_id}.")
+        if data.reply_by is not None:
+            if data.reply_by < f.sent_on:
+                raise RuleError("The reply-by date cannot be before the email was sent.")
+            f.reply_by = data.reply_by
+        if data.status is not None:
+            f.status = data.status
+            f.closed_on = None if data.status == "Waiting" else date.today()
+        if reminded_next is not None:
+            f.reminders += 1
+            f.reply_by = reminded_next
+        self._save(complaints)
+        return c
 
     def remove_action(self, complaint_id: str, action_id: int) -> Complaint:
         """Delete a proposed action. Only before anyone has signed the action plan;

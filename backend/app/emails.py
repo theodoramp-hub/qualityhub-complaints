@@ -133,6 +133,21 @@ class EmailPreviews:
         if c.report_type == "Customer complaint" and c.contact_email:
             mails.append(self._mail("customer_ack", base, "Acknowledgement to customer", c.contact_email, customer_cc))
 
+        # Follow-ups: an external email has no reply by its date -> remind the sender (internal, automatic).
+        escalate = int(cfg.get("followup_escalate_after", 2))
+        boss = self.master.team_by_role("QA Manager") or {}
+        for f in c.follow_ups:
+            if f.status != "Waiting" or f.reply_by > today:
+                continue
+            owner = self.master.team_member(f.owner) or {"name": f.owner, "email": ""}
+            who = {"supplier": c.supplier_name or "The supplier",
+                   "customer": c.contact_name or c.customer_name or "The customer"}.get(f.kind, f.to)
+            fv = {**base, "Recipient Name": owner["name"], "Original Subject": f.subject,
+                  "Sent Date": f"{f.sent_on:%d/%m/%Y}", "Reply By": f"{f.reply_by:%d/%m/%Y}",
+                  "Waiting For": who, "Reminders Sent": f.reminders}
+            mails.append(self._mail("followup_due", fv, f"Chase a missing reply (follow-up {f.id})", owner.get("email", ""),
+                                    boss.get("email", "") if f.reminders >= escalate else ""))
+
         # Approval request: the person whose signature is awaited (plan or closure gate).
         for gate, title in (("plan", "action plan"), ("closure", "closure")):
             state = c.gate_state(gate)
