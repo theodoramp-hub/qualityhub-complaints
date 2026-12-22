@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+faker
+openai
+python-dotenv
+python-multipart
+extract-msg
+openpyxl
+pypdf

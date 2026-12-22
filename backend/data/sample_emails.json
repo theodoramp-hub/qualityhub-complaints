@@ -1,0 +1,27 @@
+[
+  {
+    "from": "philip@customer9.example.com",
+    "subject": "Complaint",
+    "body": "Dear Quality team,\n\nWe received Croscarmellose Sodium (invoice INV-20058). When we opened the bags the powder was caked and full of lumps. About 25 kg is affected and we cannot use it.\nPlease investigate urgently.\n\nKind regards,\nPhilip Brooks\nMiddleton-Chamberlain"
+  },
+  {
+    "from": "gregory@customer8.example.com",
+    "subject": "Complaint",
+    "body": "Hello,\n\nThe Certificate of Analysis for batch B796147 was not included with our delivery. Our QC cannot release the material without it.\nCould you send it today?\n\nThanks,\nGregory Saunders\nWilliams Ltd"
+  },
+  {
+    "from": "dominic@customer13.example.com",
+    "subject": "Complaint",
+    "body": "Hi,\n\nRegarding our order CPO-5183: two drums of Lactose Monohydrate were leaking on arrival. Roughly 20 kg lost.\n\nBest,\nDominic Patel\nMcCarthy Inc"
+  },
+  {
+    "from": "jill@customer14.example.com",
+    "subject": "Complaint",
+    "body": "Good morning,\n\nThe talc from your last delivery has a strange smell and a yellow colour. Can someone call me?\n\nJill Rogers\nJohnston-Stephenson"
+  },
+  {
+    "from": "shannon@customer2.example.com",
+    "subject": "Complaint",
+    "body": "Dear Sirs,\n\nYour driver arrived 2 hours late yesterday and was rude to our warehouse staff. This is the second time this month.\n\nRegards,\nShannon Harris\nDale-Berry"
+  }
+]
