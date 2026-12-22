@@ -27,11 +27,16 @@ decision with the record. It follows the structure of an ISO 9001 / ISO 45001 co
 - Linked drop-downs: customer → products this customer bought → batches delivered to them.
 - QA inbox: a demo mailbox where a new email becomes a record in one click.
 - Duplicate warning: earlier records with the same batch or product are shown before saving.
+- Records list: click a column title to sort it.
+- Delete a record entered by mistake: only the QA Manager or an Administrator, with a reason. One line
+  stays in the audit trail.
 
 **AI help (OpenAI)**
 - Reads the email and fills the form, and finds the delivery in the sales data (by invoice, order,
   batch, product or "last delivery").
 - Suggests possible causes and corrective actions, with a person per department.
+- Reads the text inside PDF attachments (not scanned PDFs).
+- Suggests the product when the name is not exactly the same, and the latest batch when none is given.
 - A person always checks and saves. The app works without AI too.
 
 **Actions and approvals**
