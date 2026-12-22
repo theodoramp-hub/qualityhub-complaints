@@ -408,3 +408,5 @@ main { flex: 1; min-width: 0; max-width: 1400px; }
 .row-cancelled td small, .row-cancelled td:last-child { text-decoration: none; }
 .sev-row { display: flex; gap: .5rem; align-items: center; margin-top: .4rem; flex-wrap: wrap; }
 .sortable { cursor: pointer; user-select: none; white-space: nowrap; } .sortable:hover { text-decoration: underline; }
+
+.draft-note.hidden { display: none; }
